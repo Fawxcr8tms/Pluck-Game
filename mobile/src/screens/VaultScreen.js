@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import FilterBar from '../components/FilterBar';
 import StickerCell from '../components/StickerCell';
 import { useClipboardLink } from '../hooks/useClipboardLink';
+import { useLiveCapture } from '../hooks/useLiveCapture';
 import { PLATFORM_LABEL, useTheme } from '../lib/theme';
 import { currentPack, sendPackToWhatsApp, whatsappErrorMessage, WHATSAPP_LIMITS } from '../native/stickerExport';
 import { writeTempImage } from '../services/localStore';
@@ -16,7 +17,8 @@ const COLUMNS = 3;
 export default function VaultScreen({ navigation }) {
   const t = useTheme();
   const { width } = useWindowDimensions();
-  const { stickers, ready, syncError, ensureLocalFile } = useVault();
+  const { stickers, ready, syncError, ensureLocalFile, addLocal } = useVault();
+  const live = useLiveCapture(addLocal);
   const clip = useClipboardLink();
   const [filter, setFilter] = useState('all');
   const [search, setSearch] = useState('');
@@ -44,7 +46,19 @@ export default function VaultScreen({ navigation }) {
   const cellSize = (width - 16) / COLUMNS - 8;
 
   const pack = currentPack(stickers);
+  const movingPack = currentPack(stickers, true);
   const [sending, setSending] = useState(false);
+
+  // Live capture: iOS asks to start a screen broadcast to Pluck; then go to TikTok and open stickers.
+  const startLive = () =>
+    Alert.alert(
+      'Live capture',
+      'Tap "Start Broadcast", then open TikTok and tap any sticker in the comments so its preview pops up. Pluck grabs it, moving ones too. Come back here when done and stop the red recording pill.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Start', onPress: live.start },
+      ],
+    );
 
   // Main flow: screenshot of a comment -> tap the sticker -> cut out.
   const fromScreenshot = async () => {
@@ -59,12 +73,12 @@ export default function VaultScreen({ navigation }) {
     navigation.navigate('Cutout', { uri: writeTempImage(img.data) });
   };
 
-  const sendPack = async () => {
+  const sendPack = async (p = pack) => {
     setSending(true);
     try {
-      await sendPackToWhatsApp(pack, ensureLocalFile);
+      await sendPackToWhatsApp(p, ensureLocalFile);
     } catch (e) {
-      Alert.alert('WhatsApp', whatsappErrorMessage(e, pack));
+      Alert.alert('WhatsApp', whatsappErrorMessage(e, p));
     } finally {
       setSending(false);
     }
@@ -93,27 +107,38 @@ export default function VaultScreen({ navigation }) {
         </Pressable>
       )}
 
+      {(live.importing > 0 || (live.lastBatch && Date.now() - live.lastBatch.at < 15000)) && (
+        <Text style={[styles.sync, { color: t.accent }]}>
+          {live.importing > 0
+            ? `🎬 Making ${live.importing} sticker${live.importing === 1 ? '' : 's'} from your capture…`
+            : `✨ Just plucked ${live.lastBatch.count} sticker${live.lastBatch.count === 1 ? '' : 's'} from TikTok`}
+        </Text>
+      )}
+
       <View style={styles.actions}>
-        <Action t={t} label="📸 Screenshot" onPress={fromScreenshot} primary />
+        {live.available && <Action t={t} label="🔴 Live" onPress={startLive} primary />}
+        <Action t={t} label="📸 Screenshot" onPress={fromScreenshot} primary={!live.available} />
         <Action t={t} label="📋 Paste" onPress={fromPaste} />
         <Action t={t} label="🔗 Link" onPress={() => navigation.navigate('Import', {})} />
       </View>
 
-      <View style={[styles.pack, { backgroundColor: t.card, borderColor: t.border }]}>
-        <View style={{ flex: 1 }}>
-          <Text style={[styles.packTitle, { color: t.text }]}>WhatsApp · {pack.name}</Text>
-          <Text style={{ color: t.muted, fontSize: 13 }}>
-            {pack.missing ? `${pack.stickers.length}/${WHATSAPP_LIMITS.min}: pluck ${pack.missing} more to unlock` : `${pack.stickers.length} stickers ready`}
-          </Text>
+      {[pack, ...(movingPack.stickers.length ? [movingPack] : [])].map((p) => (
+        <View key={p.identifier} style={[styles.pack, { backgroundColor: t.card, borderColor: t.border }]}>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.packTitle, { color: t.text }]}>WhatsApp · {p.name}</Text>
+            <Text style={{ color: t.muted, fontSize: 13 }}>
+              {p.missing ? `${p.stickers.length}/${WHATSAPP_LIMITS.min}: pluck ${p.missing} more to unlock` : `${p.stickers.length} stickers ready`}
+            </Text>
+          </View>
+          <Pressable
+            onPress={() => sendPack(p)}
+            disabled={!!p.missing || sending}
+            style={[styles.packBtn, { backgroundColor: p.missing ? t.chip : '#25D366' }]}
+          >
+            <Text style={{ color: p.missing ? t.muted : '#fff', fontWeight: '800' }}>{sending ? '…' : 'Send'}</Text>
+          </Pressable>
         </View>
-        <Pressable
-          onPress={sendPack}
-          disabled={!!pack.missing || sending}
-          style={[styles.packBtn, { backgroundColor: pack.missing ? t.chip : '#25D366' }]}
-        >
-          <Text style={{ color: pack.missing ? t.muted : '#fff', fontWeight: '800' }}>{sending ? '…' : 'Send'}</Text>
-        </Pressable>
-      </View>
+      ))}
 
       <TextInput
         value={search}

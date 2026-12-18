@@ -14,13 +14,21 @@ export async function liftSubject(uri, x, y) {
 /**
  * Stickers are grouped into WhatsApp packs of up to 30, oldest first, so a sticker always stays in
  * the same pack: "Pluck 1", "Pluck 2", ... Re-sending a pack with the same identifier updates it.
+ * WhatsApp won't mix still and moving stickers, so moving ones get their own packs ("Pluck Moving 1").
  */
 export function buildPacks(stickers) {
   const usable = stickers.filter((s) => s.whatsappCompatible !== false).sort((a, b) => a.createdAt - b.createdAt);
   const packs = [];
-  for (let i = 0; i < usable.length; i += WHATSAPP_LIMITS.max) {
-    const n = packs.length + 1;
-    packs.push({ identifier: `pluck-${n}`, name: `Pluck ${n}`, stickers: usable.slice(i, i + WHATSAPP_LIMITS.max) });
+  for (const animated of [false, true]) {
+    const kind = usable.filter((s) => Boolean(s.animated) === animated);
+    for (let i = 0, n = 1; i < kind.length; i += WHATSAPP_LIMITS.max, n++) {
+      packs.push({
+        identifier: animated ? `pluck-moving-${n}` : `pluck-${n}`,
+        name: animated ? `Pluck Moving ${n}` : `Pluck ${n}`,
+        animated,
+        stickers: kind.slice(i, i + WHATSAPP_LIMITS.max),
+      });
+    }
   }
   return packs;
 }
@@ -30,10 +38,13 @@ export function packFor(stickers, stickerId) {
   return packs.find((p) => p.stickers.some((s) => s.id === stickerId)) ?? packs[packs.length - 1] ?? null;
 }
 
-/** The pack that new stickers land in, and how many more it needs before WhatsApp will take it. */
-export function currentPack(stickers) {
-  const packs = buildPacks(stickers);
-  const pack = packs[packs.length - 1] ?? { identifier: 'pluck-1', name: 'Pluck 1', stickers: [] };
+/** The pack that new stickers of this kind land in, and how many more it needs before WhatsApp will take it. */
+export function currentPack(stickers, animated = false) {
+  const packs = buildPacks(stickers).filter((p) => p.animated === animated);
+  const empty = animated
+    ? { identifier: 'pluck-moving-1', name: 'Pluck Moving 1', animated, stickers: [] }
+    : { identifier: 'pluck-1', name: 'Pluck 1', animated, stickers: [] };
+  const pack = packs[packs.length - 1] ?? empty;
   return { ...pack, missing: Math.max(0, WHATSAPP_LIMITS.min - pack.stickers.length) };
 }
 
@@ -42,7 +53,7 @@ export async function sendPackToWhatsApp(pack, ensureLocalFile) {
   if (!PluckNative) throw new Error('native_missing');
   if (pack.stickers.length < WHATSAPP_LIMITS.min) throw new Error('too_few');
   const uris = await Promise.all(pack.stickers.map(ensureLocalFile));
-  return PluckNative.sendToWhatsApp(pack.identifier, pack.name, PUBLISHER, uris);
+  return PluckNative.sendToWhatsApp(pack.identifier, pack.name, PUBLISHER, uris, Boolean(pack.animated));
 }
 
 export function whatsappErrorMessage(e, pack) {

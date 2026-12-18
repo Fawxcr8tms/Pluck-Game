@@ -40,7 +40,17 @@ npx expo run:ios --device          # pick your iPhone; sign with your free Apple
 ```
 On the iPhone: Settings → General → VPN & Device Management → trust your developer certificate.
 
-## Using it
+## Live capture (TikTok, moving stickers too)
+
+1. In Pluck tap **🔴 Live** → **Start Broadcast**. A red pill appears at the top of the screen: Pluck is watching.
+2. Open TikTok, open the comments, and **tap any sticker** so its preview sheet pops up. Hold it ~1 s (a moving one: let it play; up to 10 s is kept).
+3. Open as many as you like. Each one is cut to its exact rectangle the moment the sheet appears.
+4. Back in Pluck they appear in the vault (moving ones become animated WebP). Tap the red pill → Stop when done.
+5. Still and moving stickers go into separate WhatsApp packs ("Pluck 1", "Pluck Moving 1"): WhatsApp doesn't allow mixing.
+
+Everything is processed on the phone; nothing is uploaded. Recognition is tuned to **TikTok's light-mode sticker sheet** (the white pop-up). Dark mode, Instagram and Facebook use different pop-ups and aren't recognised yet.
+
+## Using it (screenshots)
 
 1. In Instagram/TikTok/Facebook, screenshot the comment with the sticker.
 2. Tap the screenshot preview → Share → **Pluck** (first time: scroll the share row → More → enable Pluck).
@@ -52,10 +62,12 @@ Also works: long-press a sticker in Photos → **Copy** → in Pluck tap **📋 
 
 ## Known gaps (honest list)
 
-- **Compiles, but hasn't run on a real iPhone yet.** GitHub's Mac build (`.github/workflows/ios-compile-check.yml`) compiles everything, including the Swift cut-out/WhatsApp module and the Back Tap Shortcuts action, and checks both are in the app. What it can't check is behaviour on a device: how good the cut-outs are, and whether WhatsApp accepts the pack.
+- **Compiles, but hasn't run on a real iPhone yet.** GitHub's Mac build (`.github/workflows/ios-compile-check.yml`) compiles everything, including the Swift cut-out/WhatsApp module, the Back Tap Shortcuts action and the Live capture extension, and checks all three are in the app. The sticker-finding rules were checked against a real TikTok screen recording on a computer, not yet on a phone. What it can't check is behaviour on a device: how good the cut-outs are, and whether WhatsApp accepts the pack.
 - **WhatsApp always asks you to confirm.** No app can add stickers silently.
 - **WhatsApp on iPad** may not accept third-party packs; this targets WhatsApp on iPhone.
-- **Animated stickers** come out static (a screenshot is a still image).
+- **Animated stickers** come out static from screenshots. Use Live capture for moving ones.
+- **Live capture: TikTok light mode only** for now, and only stickers you open (tap) so the preview sheet shows. Stickers keep the sheet's white background (no cut-out yet).
+- **Live capture needs a paid account or a Mac build.** Apple doesn't let free Apple IDs use App Groups (how the capture extension hands stickers to Pluck), so Option B's free signing may refuse it.
 
 ## Back Tap setup (one time, about 1 minute)
 

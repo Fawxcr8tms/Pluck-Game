@@ -10,6 +10,7 @@ Pod::Spec.new do |s|
   s.static_framework = true
   s.swift_version  = '5.9'
 
+  s.frameworks = 'ReplayKit'
   s.dependency 'ExpoModulesCore'
   # Already in every Expo app through expo-image; iOS can read WebP but can't write it.
   s.dependency 'SDWebImage'

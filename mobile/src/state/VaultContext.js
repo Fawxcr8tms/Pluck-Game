@@ -86,11 +86,11 @@ export function VaultProvider({ children }) {
 
   /** Save a cut-out made on the phone. No network involved. */
   const addLocal = useCallback(
-    async ({ uri, sourcePlatform = 'manual', sourceUrl = null, tags = [] }) => {
+    async ({ uri, sourcePlatform = 'manual', sourceUrl = null, tags = [], animated = false }) => {
       const id = newId();
-      const localUri = await storeLocalImage(id, uri);
+      const localUri = await storeLocalImage(id, uri, animated ? 'webp' : 'png');
       const now = Date.now();
-      const sticker = { id, local: true, localUri, sourcePlatform, sourceUrl, tags, favorite: false, animated: false, whatsappCompatible: true, createdAt: now, updatedAt: now };
+      const sticker = { id, local: true, localUri, sourcePlatform, sourceUrl, tags, favorite: false, animated, whatsappCompatible: true, createdAt: now, updatedAt: now };
       setStickers((cur) => [sticker, ...cur]);
       return sticker;
     },

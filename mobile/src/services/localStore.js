@@ -34,10 +34,10 @@ export async function ensureLocalFile(sticker) {
   return downloaded.uri;
 }
 
-/** Copy a cut-out (temp PNG) into the vault folder. Returns the permanent file URI. */
-export async function storeLocalImage(id, srcUri) {
+/** Copy a cut-out (temp PNG, or a moving WebP from live capture) into the vault folder. Returns the permanent file URI. */
+export async function storeLocalImage(id, srcUri, ext = 'png') {
   ensureDir();
-  const dest = fileFor(id, 'png');
+  const dest = fileFor(id, ext);
   if (dest.exists) dest.delete();
   await new File(srcUri).copy(dest);
   return dest.uri;
