@@ -11,9 +11,15 @@ import { requireOptionalNativeModule } from 'expo';
  *
  * Live capture (screen broadcast extension in targets/broadcast):
  *   showBroadcastPicker() -> Promise<void>      opens iOS's "Start Broadcast" sheet for STYX
- *   listBroadcastCaptures() -> [{ id, createdAt, source, frames: [{ uri, ms }] }]
+ *   listBroadcastCaptures() -> [{ id, createdAt, at, opened, source, frames: [{ uri, ms }] }]
  *   removeBroadcastCapture(id)
- *   buildAnimatedSticker(frameUris[], durationsMs[]) -> Promise<fileUri>   512x512 WebP, <= 500 KB
  *   addListener('onBroadcastCapture', cb)       the extension just saved a sticker
+ *
+ * Saved screen recordings:
+ *   scanRecording(uri) -> Promise<{ reason, captures }>   captures as above; reason: found | wide | nopanel | nosticker | partial
+ *   stopScan()                                  ends it early, keeping what was found
+ *   addListener('onScanProgress', cb)           { progress: 0..1, found }
+ *
+ *   buildAnimatedSticker(frameUris[], durationsMs[]) -> Promise<fileUri>   512x512 WebP, <= 500 KB
  */
 export default requireOptionalNativeModule('StyxNative');

@@ -29,6 +29,31 @@ jobs:
       - name: Generate native project (runs config plugins)
         run: npx expo prebuild --platform ios --no-install --clean
 
+  # Runs the real Swift sticker spotter on a fake TikTok recording. Quick, and doesn't need the whole app.
+  spotter:
+    name: Sticker spotter finds every sticker
+    runs-on: macos-latest
+    timeout-minutes: 15
+    defaults: { run: { working-directory: mobile/modules/styx-native } }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile
+        run: |
+          swiftc -O ios/StickerSpotter.swift ios/RecordingScanner.swift test/main.swift -o /tmp/spotter-test 2>&1 | tee /tmp/swiftc.log
+          test "${PIPESTATUS[0]}" = 0
+      - name: Run it on the fake recordings
+        run: |
+          set +e
+          /tmp/spotter-test test/recording.mp4 test/recording-small.mp4 > /tmp/spotter.log 2>&1
+          code=$?
+          cat /tmp/spotter.log
+          # As an annotation, so it can be read from the API too.
+          echo "::notice title=spotter::$(sed -e 's/%/%25/g' /tmp/spotter.log | awk '{printf "%s%%0A", $0}')"
+          exit $code
+      - name: Show errors
+        if: failure()
+        run: grep -E "error:" /tmp/swiftc.log | sort -u | cut -c1-600 | head -40 | sed 's/^/::error title=swiftc::/' || true
+
   ios:
     name: Xcode build (Simulator, unsigned)
     needs: js
@@ -66,7 +91,7 @@ jobs:
           grep -m3 "SwiftCompile" /tmp/xcodebuild.log | cut -c1-300 | sed 's/^/::notice title=sample::/' || true
           grep -i "StyxNative" ios/Podfile.lock | head -5 | sed 's/^/::notice title=podfile.lock::/' || echo "::notice title=podfile.lock::StyxNative NOT in Podfile.lock"
           fail=0
-          for f in StyxNativeModule.swift StyxAppIntents.swift SampleHandler.swift; do
+          for f in StyxNativeModule.swift RecordingScanner.swift StickerSpotter.swift StyxAppIntents.swift SampleHandler.swift; do
             if grep -q "$f" /tmp/xcodebuild.log; then echo "::notice title=compiled::$f was compiled"; else echo "::error title=missing::$f was NOT compiled"; fail=1; fi
           done
           APP=$(find ~/Library/Developer/Xcode/DerivedData -path '*Debug-iphonesimulator/STYX.app' -maxdepth 6 | head -1)
@@ -82,7 +107,7 @@ jobs:
           else
             echo "::error title=live-capture::StyxCapture.appex is missing from the app"; ls "$APP/PlugIns" || true; fail=1
           fi
-          grep -E "warning: .*(StyxNative|StyxAppIntents|SampleHandler)" /tmp/xcodebuild.log | sed 's/^/::warning title=swift::/' | head -20 || true
+          grep -E "warning: .*(StyxNative|StyxAppIntents|SampleHandler|StickerSpotter|RecordingScanner)" /tmp/xcodebuild.log | sed 's/^/::warning title=swift::/' | head -20 || true
           exit $fail
       - name: Show errors
         if: failure()

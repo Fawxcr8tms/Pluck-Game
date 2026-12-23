@@ -26,12 +26,13 @@ func localPath(_ uri: String) -> String? {
 public class StyxNativeModule: Module {
   private var captureObserver: NSObjectProtocol?
   private var broadcastObserver: NSObjectProtocol?
+  private var scanner: RecordingScanner?
 
   public func definition() -> ModuleDefinition {
     Name("StyxNative")
 
     // Back Tap: the "Cut Sticker with STYX" Shortcuts action (StyxAppIntents.swift) drops a file here.
-    Events("onPendingCapture", "onBroadcastCapture")
+    Events("onPendingCapture", "onBroadcastCapture", "onScanProgress")
 
     OnCreate {
       BroadcastInbox.listenForCaptures()
@@ -70,6 +71,30 @@ public class StyxNativeModule: Module {
 
     Function("removeBroadcastCapture") { (id: String) in
       BroadcastInbox.remove(id)
+    }
+
+    // Finds the stickers in a saved screen recording. Same shape of captures as above; they stay on disk
+    // until the next scan.
+    AsyncFunction("scanRecording") { (uri: String) async throws -> [String: Any] in
+      guard let path = localPath(uri) else { throw StyxError("Couldn't open that video.") }
+      self.scanner?.stop()
+      let scans = FileManager.default.temporaryDirectory.appendingPathComponent("Scans", isDirectory: true)
+      try? FileManager.default.removeItem(at: scans)
+      let scanner = RecordingScanner(folder: scans.appendingPathComponent(UUID().uuidString, isDirectory: true))
+      self.scanner = scanner
+      do {
+        let verdict = try await scanner.scan(URL(fileURLWithPath: path)) { [weak self] progress, found in
+          self?.sendEvent("onScanProgress", ["progress": progress, "found": found])
+        }
+        return ["reason": verdict.rawValue, "captures": CaptureFolder.list(scanner.folder)]
+      } catch {
+        throw StyxError("Couldn't read that video.")
+      }
+    }
+
+    // Ends the scan early; scanRecording then returns what it has so far.
+    Function("stopScan") {
+      self.scanner?.stop()
     }
 
     // Frames -> one 512x512 animated WebP under WhatsApp's 500 KB limit. Returns a file URI.
@@ -317,24 +342,7 @@ enum BroadcastInbox {
   }
 
   static func list() -> [[String: Any]] {
-    guard let folder, let names = try? FileManager.default.contentsOfDirectory(atPath: folder.path) else { return [] }
-    var out: [[String: Any]] = []
-    for name in names where !name.hasPrefix(".") {
-      let dir = folder.appendingPathComponent(name, isDirectory: true)
-      guard let data = try? Data(contentsOf: dir.appendingPathComponent("capture.json")),
-            let meta = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-            let frames = meta["frames"] as? [[String: Any]] else { continue }
-      out.append([
-        "id": name,
-        "createdAt": meta["createdAt"] as? Double ?? 0,
-        "source": meta["source"] as? String ?? "tiktok",
-        "frames": frames.compactMap { f -> [String: Any]? in
-          guard let file = f["file"] as? String else { return nil }
-          return ["uri": dir.appendingPathComponent(file).absoluteString, "ms": f["ms"] as? Double ?? 100]
-        },
-      ])
-    }
-    return out.sorted { ($0["createdAt"] as? Double ?? 0) < ($1["createdAt"] as? Double ?? 0) }
+    folder.map(CaptureFolder.list) ?? []
   }
 
   static func remove(_ id: String) {
