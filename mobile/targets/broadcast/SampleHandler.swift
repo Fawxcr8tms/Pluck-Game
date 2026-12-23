@@ -9,8 +9,8 @@ let styxCapturedNotification = "com.fawxcr8tms.styx.captured"
 
 /// STYX's screen-recording extension.
 ///
-/// While the user scrolls TikTok, ReplayKit hands us every screen frame. We look at ~10 a second,
-/// find TikTok's white "sticker preview" sheet, cut out the exact sticker rectangle, and save its
+/// While the user scrolls TikTok, ReplayKit hands us screen frames. We look at up to ~30 a second
+/// (10 while a sticker is being recorded), find TikTok's white "sticker preview" sheet, cut out the exact sticker rectangle, and save its
 /// frames (one frame for a still sticker, up to 10 s for a moving one) for STYX to turn into a
 /// WhatsApp sticker. Nothing leaves the phone.
 ///
@@ -31,7 +31,9 @@ final class SampleHandler: RPBroadcastSampleHandler {
   override func processSampleBuffer(_ sampleBuffer: CMSampleBuffer, with sampleBufferType: RPSampleBufferType) {
     guard sampleBufferType == .video, let buffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
     let time = CMSampleBufferGetPresentationTimeStamp(sampleBuffer).seconds
-    guard time.isFinite, time - lastAnalysed >= 0.1 else { return } // 10 fps is plenty for stickers
+    // 10 fps is plenty for a sticker. While hunting we look more often: a still screen may send no
+    // new frames, so the last one of the slide-up animation can be the only good look we get.
+    guard time.isFinite, time - lastAnalysed >= (recorder.isCapturing ? 0.1 : 0.03) else { return }
     lastAnalysed = time
 
     // Portrait only: that's how TikTok shows the sticker sheet.
@@ -165,43 +167,74 @@ struct WhiteGrid {
 // MARK: - Recording
 
 /// Turns a stream of "sticker box or nothing" into saved captures.
-/// A capture starts once the same box shows up twice in a row (so the sheet's slide-up animation is
+/// A capture starts once a box has held still for a moment (so the sheet's slide-up animation is
 /// ignored) and ends when the sheet closes or a different sticker appears.
 final class CaptureRecorder {
+  /// A box we've seen but don't trust yet, with its picture in case no other frame arrives.
+  /// (A copy: holding on to ReplayKit's own buffers would starve it of memory.)
+  private struct Candidate {
+    let box: CGRect
+    let time: Double
+    let image: CGImage?
+    let thumb: [UInt8]
+  }
+
   private var current: Capture?
-  private var candidate: CGRect?
+  private var candidate: Candidate?
+  var isCapturing: Bool { current != nil }
 
   func reset() {
     current = nil
     candidate = nil
   }
 
-  func feed(box: CGRect?, buffer: CVPixelBuffer, time: Double) {
-    // The small sticker thumbnails inside the comment list are ~23% of the screen wide; the preview
-    // sheet's sticker is ~35-46%. Only the big one counts.
-    let screenWidth = CGFloat(CVPixelBufferGetWidth(buffer))
-    guard let box, box.width >= screenWidth * 0.3 else {
+  func feed(box found: CGRect?, buffer: CVPixelBuffer, time: Double) {
+    let box: CGRect? = found.flatMap { Self.isOpened($0, screenWidth: CGFloat(CVPixelBufferGetWidth(buffer))) ? $0 : nil }
+
+    // No frames for a while means nothing on screen changed, so the candidate really was sitting there.
+    // Unless the sticker is higher up now: then the sheet was still rising and we only missed frames.
+    if current == nil, let cand = candidate, time - cand.time >= 0.3 {
+      let stillRising = box.map { $0.minY < cand.box.minY - 12 } ?? false
+      if !stillRising { start(cand, now: time) }
+    }
+
+    guard let box else {
       candidate = nil
       if let c = current, time - c.lastSeen > 0.6 { finish() }
       return
     }
 
     if let c = current {
-      if Self.same(c.box, box) {
-        c.add(buffer, time: time)
+      if Self.same(c.box, box, within: 12) {
+        // Slightly off = the sheet is starting to slide away. Same sticker, but not worth a picture.
+        if Self.same(c.box, box, within: 4) { c.add(buffer, time: time) } else { c.lastSeen = time }
         return
       }
       finish() // a different sticker
     }
 
-    if let cand = candidate, Self.same(cand, box) {
-      candidate = nil
-      let c = Capture(box: box, start: time)
-      current = c
-      c.add(buffer, time: time)
+    if let cand = candidate, Self.same(cand.box, box, within: 4) {
+      if time - cand.time >= 0.1 {
+        start(cand, now: time)
+        current?.add(buffer, time: time)
+      }
     } else {
-      candidate = box
+      candidate = Candidate(box: box, time: time, image: Capture.crop(buffer, box), thumb: Capture.thumbnail(buffer, box))
     }
+  }
+
+  private func start(_ cand: Candidate, now: Double) {
+    candidate = nil
+    let c = Capture(box: cand.box, start: cand.time)
+    if let image = cand.image { c.add(image, thumb: cand.thumb, time: cand.time) }
+    c.lastSeen = now
+    current = c
+  }
+
+  /// An opened sticker sits in the middle of the screen, with its longer side ~46% of the screen's
+  /// width. The ones in the comment list sit to the left and are at most ~31%.
+  private static func isOpened(_ box: CGRect, screenWidth: CGFloat) -> Bool {
+    max(box.width, box.height) >= screenWidth * 0.38 && abs(box.midX - screenWidth / 2) <= screenWidth * 0.05
   }
 
   func finish() {
@@ -209,8 +242,8 @@ final class CaptureRecorder {
     current = nil
   }
 
-  private static func same(_ a: CGRect, _ b: CGRect) -> Bool {
-    abs(a.minX - b.minX) <= 12 && abs(a.minY - b.minY) <= 12 && abs(a.maxX - b.maxX) <= 12 && abs(a.maxY - b.maxY) <= 12
+  private static func same(_ a: CGRect, _ b: CGRect, within px: CGFloat) -> Bool {
+    abs(a.minX - b.minX) <= px && abs(a.minY - b.minY) <= px && abs(a.maxX - b.maxX) <= px && abs(a.maxY - b.maxY) <= px
   }
 }
 
@@ -223,7 +256,7 @@ final class Capture {
 
   let box: CGRect
   let start: Double
-  private(set) var lastSeen: Double
+  var lastSeen: Double
   private let id: String
   private let dir: URL?
   private var frames: [(file: String, at: Double)] = []
@@ -242,22 +275,30 @@ final class Capture {
 
   func add(_ buffer: CVPixelBuffer, time: Double) {
     lastSeen = time
-    guard let dir, time - start <= Self.maxSeconds, frames.count < Self.maxFrames else { return }
-
+    guard hasRoom(at: time) else { return }
     let thumb = Self.thumbnail(buffer, box)
     if !lastThumb.isEmpty, Self.difference(thumb, lastThumb) < 2.5 { return } // nothing moved
+    if let image = Self.crop(buffer, box) { add(image, thumb: thumb, time: time) }
+  }
+
+  func add(_ image: CGImage, thumb: [UInt8], time: Double) {
+    guard hasRoom(at: time), let dir else { return }
     lastThumb = thumb
-
-    // CoreImage's origin is bottom-left; ours is top-left.
-    let height = CGFloat(CVPixelBufferGetHeight(buffer))
-    let ciRect = CGRect(x: box.minX, y: height - box.maxY, width: box.width, height: box.height)
-    let image = CIImage(cvPixelBuffer: buffer).cropped(to: ciRect)
-    guard let cg = Self.context.createCGImage(image, from: ciRect) else { return }
-
     let name = String(format: "frame-%03d.png", frames.count)
     guard let dest = CGImageDestinationCreateWithURL(dir.appendingPathComponent(name) as CFURL, UTType.png.identifier as CFString, 1, nil) else { return }
-    CGImageDestinationAddImage(dest, cg, nil)
+    CGImageDestinationAddImage(dest, image, nil)
     if CGImageDestinationFinalize(dest) { frames.append((name, time)) }
+  }
+
+  private func hasRoom(at time: Double) -> Bool {
+    dir != nil && time - start <= Self.maxSeconds && frames.count < Self.maxFrames
+  }
+
+  static func crop(_ buffer: CVPixelBuffer, _ box: CGRect) -> CGImage? {
+    // CoreImage's origin is bottom-left; ours is top-left.
+    let height = CGFloat(CVPixelBufferGetHeight(buffer))
+    let rect = CGRect(x: box.minX, y: height - box.maxY, width: box.width, height: box.height)
+    return context.createCGImage(CIImage(cvPixelBuffer: buffer).cropped(to: rect), from: rect)
   }
 
   /// Writes capture.json, then renames the folder so STYX never sees a half-written capture.
@@ -265,6 +306,7 @@ final class Capture {
     guard let dir else { return }
     let fm = FileManager.default
     guard !frames.isEmpty else { try? fm.removeItem(at: dir); return }
+    if frames.count == 2 { frames.removeLast() } // a stray second frame is the sheet moving, not the sticker
 
     let end = min(lastSeen + 0.1, start + Self.maxSeconds)
     let list: [[String: Any]] = frames.enumerated().map { i, f in
@@ -289,7 +331,7 @@ final class Capture {
   }
 
   /// 16x16 brightness samples of the sticker, to spot frames where nothing changed.
-  private static func thumbnail(_ buffer: CVPixelBuffer, _ box: CGRect) -> [UInt8] {
+  static func thumbnail(_ buffer: CVPixelBuffer, _ box: CGRect) -> [UInt8] {
     CVPixelBufferLockBaseAddress(buffer, .readOnly)
     defer { CVPixelBufferUnlockBaseAddress(buffer, .readOnly) }
     let planar = CVPixelBufferIsPlanar(buffer)
