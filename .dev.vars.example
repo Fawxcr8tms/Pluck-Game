@@ -1,0 +1,10 @@
+# For running STYX on a computer: copy to .dev.vars and fill in. On Cloudflare these go under
+# Settings > Variables and Secrets instead. See docs/SETUP.md.
+SUPABASE_URL=https://YOUR-PROJECT.supabase.co
+SUPABASE_SECRET_KEY=sb_secret_...
+
+# A public PayFast sandbox account. No real money moves. (The one in PayFast's docs, 10000100, has a stale passphrase.)
+PAYFAST_MODE=sandbox
+PAYFAST_MERCHANT_ID=10004002
+PAYFAST_MERCHANT_KEY=q1cd2rdny4a53
+PAYFAST_PASSPHRASE=payfast

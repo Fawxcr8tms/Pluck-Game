@@ -1,0 +1,13 @@
+{
+  // One Worker: Cloudflare serves web/ directly, and /api/* goes to server/worker.js.
+  // The name must match the Worker's name in the Cloudflare dashboard.
+  "name": "styx",
+  "main": "server/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": { "directory": "./web", "run_worker_first": ["/api/*"] },
+  "triggers": { "crons": ["17 3 * * *"] },
+  "observability": { "enabled": true },
+  // Settings typed into the dashboard survive the next deploy.
+  "keep_vars": true
+}

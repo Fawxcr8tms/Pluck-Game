@@ -1,0 +1,19 @@
+{
+  "name": "styx",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "wrangler dev",
+    "test": "node --test test/*.test.js",
+    "demo": "node scripts/build-demo.mjs",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "esbuild": "^0.28.2",
+    "wrangler": "^4.177.0"
+  }
+}

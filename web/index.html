@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>STYX: catch TikTok stickers</title>
+<meta name="description" content="Give STYX a screen recording of TikTok comments and it catches every sticker in it, moving ones included. One free a day.">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="STYX">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="screen" id="screen">
+
+  <main class="view" id="v-vault">
+    <header class="hero"><i class="river" data-art="river"></i><h1 class="mark" aria-label="STYX"><i data-art="mark"></i></h1><p id="count"></p></header>
+    <section class="bub balance" id="balance" aria-live="polite" hidden></section>
+    <button class="bub coral waiting" id="waiting" hidden></button>
+    <section class="bub how" id="howTo" hidden>
+      <h2 class="fat">How to catch a sticker</h2>
+      <ol>
+        <li><i class="num" data-n="1" data-blob="pink"></i><div><b>Record your screen</b><p id="howRecord"></p></div></li>
+        <li><i class="num" data-n="2" data-blob="yellow"></i><div><b>Pause on the good ones</b><p>Two seconds per sticker. Let the moving ones play.</p></div></li>
+        <li><i class="num" data-n="3" data-blob="coral"></i><div><b>Choose the recording here</b><p>STYX cuts out every sticker it sees, moving ones too.</p></div></li>
+      </ol>
+    </section>
+    <section class="short" id="howShort" hidden>
+      <ol>
+        <li><i class="num" data-n="1" data-blob="pink"></i>Record TikTok comments</li>
+        <li><i class="num" data-n="2" data-blob="yellow"></i>Pause 2 seconds per sticker</li>
+        <li><i class="num" data-n="3" data-blob="coral"></i>Choose the recording</li>
+      </ol>
+    </section>
+    <section class="bub install" id="install" hidden></section>
+    <input class="search" id="search" type="search" placeholder="Search tags: cat, mood, lol" aria-label="Search tags" autocomplete="off" hidden>
+    <div class="chips" id="filters" role="toolbar" aria-label="Filter" hidden></div>
+    <div class="grid" id="vaultGrid"></div>
+  </main>
+  <div class="dock" id="dock"><button class="btn main" id="recPick"><i data-icon="video"></i>Choose a recording</button></div>
+  <input type="file" id="recFile" accept="video/*,.mov,.mp4,.m4v" hidden>
+
+  <section class="view" id="v-catch" hidden>
+    <div class="top">
+      <i class="doodle" data-art="sparkles"></i>
+      <div class="nav"><button id="catchClose" aria-label="Close"><i data-icon="close"></i></button></div>
+      <div class="field"><h2 class="h" id="catchTitle"></h2><p id="recSay" role="status"></p>
+        <div class="work" id="recWork"><video id="recVideo" muted playsinline preload="auto" aria-label="Your recording"></video>
+          <div><progress id="recBar" max="1" value="0" aria-label="Progress"></progress><button class="ghost" id="recStop">Stop here</button></div></div>
+      </div>
+    </div>
+    <div class="bub yellow stack" id="catchNone" hidden><b id="catchWhy"></b><button class="btn" id="catchAgain">Choose another recording</button></div>
+    <div class="grid two" id="recOut"></div>
+  </section>
+  <div class="savedock" id="savedock" hidden><p id="cost"></p><button class="btn main" id="savebar"></button></div>
+
+  <section class="view" id="v-detail" hidden><div id="detailBody"></div></section>
+
+  <div id="overlay"></div>
+</div>
+<noscript><p style="padding:24px">STYX does all its work inside your browser, so it needs JavaScript switched on.</p></noscript>
+<script type="module" src="/app.js"></script>
+</body>
+</html>
