@@ -1,21 +1,29 @@
 import * as Clipboard from 'expo-clipboard';
 import * as ImagePicker from 'expo-image-picker';
 import { useMemo, useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Alert, FlatList, Pressable, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import FilterBar from '../components/FilterBar';
 import StickerCell from '../components/StickerCell';
+import { Art, Bubble, Button, Icon, Txt } from '../components/ui';
 import { useClipboardLink } from '../hooks/useClipboardLink';
 import { useLiveCapture } from '../hooks/useLiveCapture';
-import { PLATFORM_LABEL, useTheme } from '../lib/theme';
+import { blob, faceSticker, river, wordmark } from '../lib/art';
+import { CORAL, FONT, GREEN, INK, LIME, PINK, PLATFORM_LABEL, PURPLE, useTheme, YELLOW } from '../lib/theme';
 import { currentPack, sendPackToWhatsApp, whatsappErrorMessage, WHATSAPP_LIMITS } from '../native/stickerExport';
 import { writeTempImage } from '../services/localStore';
 import { useVault } from '../state/VaultContext';
 
 const COLUMNS = 3;
+const RIVER_H = 236; // the scene is drawn on a 390 x 236 grid
+const WORDMARK = wordmark();
+const RIVER = river(RIVER_H);
+const FAB = blob(PURPLE);
+const EMPTY = faceSticker(PINK);
 
 export default function VaultScreen({ navigation }) {
   const t = useTheme();
+  const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const { stickers, ready, syncError, ensureLocalFile, addLocal } = useVault();
   const live = useLiveCapture(addLocal);
@@ -28,7 +36,7 @@ export default function VaultScreen({ navigation }) {
     for (const s of stickers) counts[s.sourcePlatform] = (counts[s.sourcePlatform] ?? 0) + 1;
     return [
       { key: 'all', label: 'All', count: stickers.length },
-      { key: 'fav', label: '★ Faves', count: stickers.filter((s) => s.favorite).length },
+      { key: 'fav', label: 'Faves', count: stickers.filter((s) => s.favorite).length },
       ...Object.keys(counts).sort().map((p) => ({ key: p, label: PLATFORM_LABEL[p] ?? p, count: counts[p] })),
     ];
   }, [stickers]);
@@ -43,17 +51,17 @@ export default function VaultScreen({ navigation }) {
     });
   }, [stickers, filter, search]);
 
-  const cellSize = (width - 16) / COLUMNS - 8;
+  const cellSize = (width - 22) / COLUMNS - 10;
 
   const pack = currentPack(stickers);
   const movingPack = currentPack(stickers, true);
   const [sending, setSending] = useState(false);
 
-  // Live capture: iOS asks to start a screen broadcast to Pluck; then go to TikTok and open stickers.
+  // Live capture: iOS asks to start a screen broadcast to STYX; then go to TikTok and open stickers.
   const startLive = () =>
     Alert.alert(
       'Live capture',
-      'Tap "Start Broadcast", then open TikTok and tap any sticker in the comments so its preview pops up. Pluck grabs it, moving ones too. Come back here when done and stop the red recording pill.',
+      'Tap "Start Broadcast", then open TikTok and tap any sticker in the comments so its preview pops up. STYX grabs it, moving ones too. When you\'re done, come back here and stop the red recording pill.',
       [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Start', onPress: live.start },
@@ -89,89 +97,129 @@ export default function VaultScreen({ navigation }) {
     navigation.navigate('Import', { url });
   };
 
-  return (
-    <SafeAreaView style={[styles.root, { backgroundColor: t.bg }]} edges={['top']}>
-      <View style={styles.header}>
-        <Text style={[styles.title, { color: t.text }]}>Pluck</Text>
-        <Text style={[styles.subtitle, { color: t.muted }]}>
-          {stickers.length} sticker{stickers.length === 1 ? '' : 's'} rescued from the comment section
-        </Text>
+  const liveNote =
+    live.importing > 0
+      ? `Making ${live.importing} sticker${live.importing === 1 ? '' : 's'} from your capture…`
+      : live.lastBatch && Date.now() - live.lastBatch.at < 15000
+        ? `${live.lastBatch.count} new sticker${live.lastBatch.count === 1 ? '' : 's'} from TikTok`
+        : null;
+
+  // Everything above the grid scrolls away with it, so the stickers get the whole screen.
+  const header = (
+    <View>
+      <View style={[styles.hero, { paddingTop: insets.top + 10 }]}>
+        <Art xml={RIVER} width={width} height={(width * RIVER_H) / 390} style={styles.river} />
+        <View accessible accessibilityRole="header" accessibilityLabel="STYX">
+          <Art xml={WORDMARK} width={168} height={71} />
+        </View>
+        <Txt font="bold" size={16} color={INK} style={styles.tagline}>
+          {stickers.length ? `${stickers.length} sticker${stickers.length === 1 ? '' : 's'}\nferried over` : 'No stickers\naboard yet'}
+        </Txt>
+      </View>
+
+      <View style={styles.actions}>
+        {live.available && <Action label="Live" icon="live" bg={CORAL} onPress={startLive} />}
+        <Action label="Screenshot" icon="shot" bg={PINK} onPress={fromScreenshot} />
+        <Action label="Paste" icon="paste" bg={YELLOW} onPress={fromPaste} />
+        <Action label="Link" icon="link" bg={PURPLE} color="#FFFFFF" onPress={() => navigation.navigate('Import', {})} />
       </View>
 
       {clip.hasLink && (
-        <Pressable onPress={importFromClipboard} style={[styles.banner, { backgroundColor: t.accent }]}>
-          <Text style={[styles.bannerText, { color: t.accentText }]}>📋 Copied a link? Tap to pluck stickers from it</Text>
-          <Text onPress={clip.dismiss} style={[styles.bannerX, { color: t.accentText }]} accessibilityLabel="Dismiss">
-            ✕
-          </Text>
+        <Pressable onPress={importFromClipboard} accessibilityRole="button">
+          <Bubble bg={PINK} style={[styles.card, styles.row]}>
+            <Txt font="bold" size={16} color={INK} style={{ flex: 1 }}>
+              Copied a link? Tap to fetch its stickers
+            </Txt>
+            <Pressable onPress={clip.dismiss} hitSlop={12} accessibilityRole="button" accessibilityLabel="Dismiss">
+              <Icon name="close" size={22} />
+            </Pressable>
+          </Bubble>
         </Pressable>
       )}
 
-      {(live.importing > 0 || (live.lastBatch && Date.now() - live.lastBatch.at < 15000)) && (
-        <Text style={[styles.sync, { color: t.accent }]}>
-          {live.importing > 0
-            ? `🎬 Making ${live.importing} sticker${live.importing === 1 ? '' : 's'} from your capture…`
-            : `✨ Just plucked ${live.lastBatch.count} sticker${live.lastBatch.count === 1 ? '' : 's'} from TikTok`}
-        </Text>
+      {liveNote && (
+        <Bubble bg={CORAL} style={styles.card}>
+          <Txt font="bold" size={16} color={INK} accessibilityLiveRegion="polite">
+            {liveNote}
+          </Txt>
+        </Bubble>
       )}
 
-      <View style={styles.actions}>
-        {live.available && <Action t={t} label="🔴 Live" onPress={startLive} primary />}
-        <Action t={t} label="📸 Screenshot" onPress={fromScreenshot} primary={!live.available} />
-        <Action t={t} label="📋 Paste" onPress={fromPaste} />
-        <Action t={t} label="🔗 Link" onPress={() => navigation.navigate('Import', {})} />
-      </View>
+      {[pack, ...(movingPack.stickers.length ? [movingPack] : [])].map((p) => {
+        const ready = !p.missing;
+        const ink = ready ? INK : t.text;
+        return (
+          <Bubble key={p.identifier} bg={ready ? GREEN : t.card} style={[styles.card, styles.row]}>
+            <View style={{ flex: 1 }}>
+              <Txt font="fat" size={18} color={ink}>
+                {p.name} for WhatsApp
+              </Txt>
+              <Txt size={14} color={ready ? INK : t.muted}>
+                {ready ? `${p.stickers.length} stickers on board` : `${p.missing} more to unlock`}
+              </Txt>
+            </View>
+            {ready ? (
+              <Button small label={sending ? 'Sending…' : 'Send'} onPress={() => sendPack(p)} disabled={sending} bg={INK} color={LIME} />
+            ) : (
+              <View style={styles.seats} accessibilityLabel={`${p.stickers.length} of ${WHATSAPP_LIMITS.min}`}>
+                {Array.from({ length: WHATSAPP_LIMITS.min }, (_, i) => (
+                  <View key={i} style={[styles.seat, { borderColor: i < p.stickers.length ? GREEN : t.border }, i < p.stickers.length && { backgroundColor: GREEN }]} />
+                ))}
+              </View>
+            )}
+          </Bubble>
+        );
+      })}
 
-      {[pack, ...(movingPack.stickers.length ? [movingPack] : [])].map((p) => (
-        <View key={p.identifier} style={[styles.pack, { backgroundColor: t.card, borderColor: t.border }]}>
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.packTitle, { color: t.text }]}>WhatsApp · {p.name}</Text>
-            <Text style={{ color: t.muted, fontSize: 13 }}>
-              {p.missing ? `${p.stickers.length}/${WHATSAPP_LIMITS.min}: pluck ${p.missing} more to unlock` : `${p.stickers.length} stickers ready`}
-            </Text>
-          </View>
-          <Pressable
-            onPress={() => sendPack(p)}
-            disabled={!!p.missing || sending}
-            style={[styles.packBtn, { backgroundColor: p.missing ? t.chip : '#25D366' }]}
-          >
-            <Text style={{ color: p.missing ? t.muted : '#fff', fontWeight: '800' }}>{sending ? '…' : 'Send'}</Text>
-          </Pressable>
-        </View>
-      ))}
+      {stickers.length > 0 && (
+        <>
+          <TextInput
+            value={search}
+            onChangeText={setSearch}
+            placeholder="Search tags: cat, mood, lol"
+            placeholderTextColor={t.muted}
+            autoCapitalize="none"
+            style={[styles.search, { backgroundColor: t.card, color: t.text }]}
+          />
+          <FilterBar options={filters} value={filter} onChange={setFilter} />
+        </>
+      )}
+      {syncError && (
+        <Txt size={13} color={t.muted} style={styles.sync}>
+          Offline: showing your saved copy.
+        </Txt>
+      )}
+    </View>
+  );
 
-      <TextInput
-        value={search}
-        onChangeText={setSearch}
-        placeholder="Search tags (e.g. cat, mood, lol)"
-        placeholderTextColor={t.muted}
-        autoCapitalize="none"
-        style={[styles.search, { backgroundColor: t.card, color: t.text, borderColor: t.border }]}
-      />
-      <FilterBar options={filters} value={filter} onChange={setFilter} />
-      {syncError && <Text style={[styles.sync, { color: t.muted }]}>Offline: showing your saved copy.</Text>}
-
+  return (
+    <View style={[styles.root, { backgroundColor: t.bg }]}>
       <FlatList
         data={visible}
         keyExtractor={(s) => s.id}
         numColumns={COLUMNS}
-        contentContainerStyle={styles.grid}
+        ListHeaderComponent={header}
+        columnWrapperStyle={styles.gridRow}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 110 }}
+        contentInsetAdjustmentBehavior="never"
+        keyboardShouldPersistTaps="handled"
         initialNumToRender={24}
         windowSize={7}
-        removeClippedSubviews
         renderItem={({ item }) => (
           <StickerCell sticker={item} size={cellSize} onPress={() => navigation.navigate('StickerDetail', { id: item.id })} />
         )}
         ListEmptyComponent={
           ready && (
             <View style={styles.empty}>
-              <Text style={styles.emptyEmoji}>🦅</Text>
-              <Text style={[styles.emptyTitle, { color: t.text }]}>
-                {stickers.length ? 'Nothing matches that filter.' : 'Your vault is emptier than a comment section at 4am.'}
-              </Text>
-              <Text style={[styles.emptyBody, { color: t.muted }]}>
-                Screenshot a comment with a sticker, share it to Pluck, then tap the sticker. Three stickers and WhatsApp unlocks.
-              </Text>
+              <Art xml={EMPTY} width={124} style={{ transform: [{ rotate: '-8deg' }] }} />
+              <Txt font="fat" size={22} style={styles.center}>
+                {stickers.length ? 'Nothing matches that.' : 'Emptier than a comment section at 4am.'}
+              </Txt>
+              <Txt size={16} color={t.muted} style={styles.center}>
+                {stickers.length
+                  ? 'Try another tag or filter.'
+                  : 'Screenshot a comment with a sticker in it, share it to STYX, then tap the sticker. Three of them unlock WhatsApp.'}
+              </Txt>
             </View>
           )
         }
@@ -179,43 +227,50 @@ export default function VaultScreen({ navigation }) {
 
       <Pressable
         onPress={fromScreenshot}
+        accessibilityRole="button"
         accessibilityLabel="Cut a sticker from a screenshot"
-        style={({ pressed }) => [styles.fab, { backgroundColor: t.accent, opacity: pressed ? 0.8 : 1 }]}
+        style={({ pressed }) => [styles.fab, { bottom: insets.bottom + 14 }, pressed && { transform: [{ rotate: '20deg' }] }]}
       >
-        <Text style={[styles.fabText, { color: t.accentText }]}>+</Text>
+        <Art xml={FAB} width={80} />
+        <View style={styles.fabPlus}>
+          <Icon name="plus" size={32} color="#FFFFFF" weight={3} />
+        </View>
       </Pressable>
-    </SafeAreaView>
+    </View>
   );
 }
 
-function Action({ t, label, onPress, primary }) {
+function Action({ label, icon, bg, color = INK, onPress }) {
   return (
-    <Pressable onPress={onPress} style={[styles.action, { backgroundColor: primary ? t.accent : t.chip }]}>
-      <Text style={{ color: primary ? t.accentText : t.text, fontWeight: '700', fontSize: 13 }}>{label}</Text>
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={({ pressed }) => [styles.action, { backgroundColor: bg }, pressed && { transform: [{ scale: 0.94 }, { rotate: '-2deg' }] }]}
+    >
+      <Icon name={icon} size={30} color={color} />
+      <Txt font="bold" size={13} color={color} numberOfLines={1} adjustsFontSizeToFit>
+        {label}
+      </Txt>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  actions: { flexDirection: 'row', gap: 8, paddingHorizontal: 12, marginTop: 12 },
-  action: { flex: 1, borderRadius: 12, paddingVertical: 10, alignItems: 'center' },
-  pack: { flexDirection: 'row', alignItems: 'center', gap: 12, margin: 12, marginBottom: 0, padding: 12, borderRadius: 14, borderWidth: 1 },
-  packTitle: { fontWeight: '800', fontSize: 15 },
-  packBtn: { borderRadius: 10, paddingHorizontal: 18, paddingVertical: 10 },
   root: { flex: 1 },
-  header: { paddingHorizontal: 16, paddingTop: 8 },
-  title: { fontSize: 34, fontWeight: '900', letterSpacing: -1 },
-  subtitle: { fontSize: 14, marginTop: 2 },
-  banner: { margin: 12, marginBottom: 0, borderRadius: 14, padding: 12, flexDirection: 'row', alignItems: 'center' },
-  bannerText: { flex: 1, fontWeight: '700' },
-  bannerX: { fontSize: 16, paddingHorizontal: 6, fontWeight: '800' },
-  search: { marginHorizontal: 12, marginTop: 12, borderRadius: 12, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 10, fontSize: 15 },
-  sync: { paddingHorizontal: 16, fontSize: 12 },
-  grid: { paddingHorizontal: 8, paddingBottom: 120 },
-  empty: { alignItems: 'center', padding: 32, marginTop: 40 },
-  emptyEmoji: { fontSize: 56 },
-  emptyTitle: { fontSize: 18, fontWeight: '800', textAlign: 'center', marginTop: 12 },
-  emptyBody: { fontSize: 14, textAlign: 'center', marginTop: 8, lineHeight: 20 },
-  fab: { position: 'absolute', right: 20, bottom: 36, width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', elevation: 6, shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 8, shadowOffset: { width: 0, height: 4 } },
-  fabText: { fontSize: 34, fontWeight: '600', marginTop: -2 },
+  hero: { backgroundColor: LIME, paddingHorizontal: 20, paddingBottom: 78, overflow: 'hidden' },
+  river: { position: 'absolute', right: 0, bottom: 0 },
+  tagline: { marginTop: 4 },
+  actions: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, marginTop: 16 },
+  action: { flex: 1, height: 88, borderRadius: 26, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center', gap: 4 },
+  card: { marginHorizontal: 16, marginTop: 12 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  seats: { flexDirection: 'row', gap: 6 },
+  seat: { width: 24, height: 24, borderRadius: 12, borderWidth: 2.5 },
+  search: { marginHorizontal: 16, marginTop: 12, borderRadius: 24, paddingHorizontal: 20, minHeight: 48, fontSize: 16, fontFamily: FONT.body },
+  sync: { paddingHorizontal: 20, paddingBottom: 6 },
+  gridRow: { paddingHorizontal: 11 },
+  empty: { alignItems: 'center', paddingHorizontal: 32, paddingTop: 36, gap: 10 },
+  center: { textAlign: 'center' },
+  fab: { position: 'absolute', right: 14, width: 80, height: 80 },
+  fabPlus: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
 });

@@ -1,5 +1,6 @@
-import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
-import { useTheme } from '../lib/theme';
+import { Pressable, ScrollView, StyleSheet } from 'react-native';
+import { INK, LIME, useTheme } from '../lib/theme';
+import { Txt } from './ui';
 
 export default function FilterBar({ options, value, onChange }) {
   const t = useTheme();
@@ -11,13 +12,14 @@ export default function FilterBar({ options, value, onChange }) {
           <Pressable
             key={o.key}
             onPress={() => onChange(o.key)}
+            accessibilityRole="button"
             accessibilityState={{ selected: active }}
-            style={[styles.chip, { backgroundColor: active ? t.accent : t.chip }]}
+            style={[styles.chip, { backgroundColor: active ? LIME : t.chip }]}
           >
-            <Text style={[styles.label, { color: active ? t.accentText : t.text }]}>
+            <Txt font="bold" size={14} color={active ? INK : t.text}>
               {o.label}
               {o.count != null ? `  ${o.count}` : ''}
-            </Text>
+            </Txt>
           </Pressable>
         );
       })}
@@ -26,7 +28,6 @@ export default function FilterBar({ options, value, onChange }) {
 }
 
 const styles = StyleSheet.create({
-  row: { paddingHorizontal: 12, gap: 8, paddingVertical: 8 },
-  chip: { borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
-  label: { fontWeight: '600', fontSize: 13 },
+  row: { paddingHorizontal: 16, gap: 8, paddingVertical: 12 },
+  chip: { borderRadius: 999, paddingHorizontal: 16, minHeight: 40, justifyContent: 'center' },
 });

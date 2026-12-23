@@ -1,6 +1,6 @@
-# Pluck 🦅
+# STYX
 
-**Rescue stickers from the comment section.** Screenshot a comment, share it to Pluck, tap the sticker: Pluck cuts it out and adds it to your own WhatsApp sticker pack. You can also paste a post link and let the backend hunt for stickers.
+**Rescue stickers from the comment section.** Screenshot a comment, share it to STYX, tap the sticker: STYX cuts it out and adds it to your own WhatsApp sticker pack. You can also paste a post link and let the backend hunt for stickers.
 
 **iPhone setup:** [docs/IPHONE_SETUP.md](docs/IPHONE_SETUP.md)
 
@@ -36,6 +36,10 @@ npm install && npx expo install --fix
 npx expo run:ios --device         # or a cloud build: see docs/IPHONE_SETUP.md
 ```
 
+## Look and feel
+
+Flat loud colours, big soft corners, thin-meets-fat type and marker doodles. Colours and fonts live in `mobile/src/lib/theme.js`; the wordmark, river scene, doodles and icons are SVG strings in `mobile/src/lib/art.js`; shared pieces (headline, buttons, bubbles) are in `mobile/src/components/ui.js`.
+
 ## API
 
 | Method | Path | Body | Returns |
@@ -48,8 +52,8 @@ Errors always look like `{ error: { code, message, retryAfterSec?, fallback? } }
 
 ## Honest limitations
 
-- **Instagram, Facebook and TikTok hide most comments behind logins or client-side APIs.** Pluck doesn't bypass that. It falls back to *manual capture*: screenshot the comment, then crop the sticker. See [docs/EDGE_CASES.md](docs/EDGE_CASES.md).
-- **YouTube comments can't contain image stickers.** Pluck only finds images that people linked.
+- **Instagram, Facebook and TikTok hide most comments behind logins or client-side APIs.** STYX doesn't bypass that. It falls back to *manual capture*: screenshot the comment, then crop the sticker. See [docs/EDGE_CASES.md](docs/EDGE_CASES.md).
+- **YouTube comments can't contain image stickers.** STYX only finds images that people linked.
 - **No OS lets third-party apps add to Gboard's or iOS's built-in sticker trays.** WhatsApp packs are written for iPhone (untested on a device yet); iMessage and Android packs aren't. See [docs/EXPORT.md](docs/EXPORT.md).
 - **Apps can't add a button inside Instagram or TikTok**, so the flow starts from a screenshot.
 - Respect each platform's Terms of Service and the sticker creators' rights. The vault is private by design.

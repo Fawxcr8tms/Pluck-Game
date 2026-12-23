@@ -2,10 +2,13 @@ import * as Haptics from 'expo-haptics';
 import * as ImagePicker from 'expo-image-picker';
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, FlatList, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import StickerCell from '../components/StickerCell';
+import { Art, Bubble, Button, Ghost, Headline, Txt } from '../components/ui';
+import { scribble } from '../lib/art';
 import { findUrl } from '../lib/links';
-import { useTheme } from '../lib/theme';
+import { FONT, INK, LIME, PINK, useTheme, YELLOW } from '../lib/theme';
 import { extractFromLink } from '../services/api';
 import { useVault } from '../state/VaultContext';
 
@@ -17,6 +20,8 @@ const ERROR_COPY = {
   BLOCKED_URL: "We can't open that kind of link.",
   INVALID_URL: "That doesn't look like a link.",
 };
+
+const SCRIBBLE = scribble(INK);
 
 /** Upload up to `limit` at a time, reporting progress. */
 async function saveAll(items, save, onProgress, limit = 3) {
@@ -39,6 +44,7 @@ async function saveAll(items, save, onProgress, limit = 3) {
 
 export default function ImportScreen({ route, navigation }) {
   const t = useTheme();
+  const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const { save } = useVault();
   const [url, setUrl] = useState(route.params?.url ?? '');
@@ -48,7 +54,7 @@ export default function ImportScreen({ route, navigation }) {
 
   const parsedTags = tags.split(/[,\s]+/).filter(Boolean);
 
-  const pluck = useCallback(async (target) => {
+  const fetchStickers = useCallback(async (target) => {
     const link = findUrl(target);
     if (!link) return setState({ phase: 'error', error: { code: 'INVALID_URL' } });
     setState({ phase: 'loading' });
@@ -63,8 +69,8 @@ export default function ImportScreen({ route, navigation }) {
 
   // Arrived from the share sheet or the clipboard banner: go straight away.
   useEffect(() => {
-    if (route.params?.url) pluck(route.params.url);
-  }, [route.params?.url, pluck]);
+    if (route.params?.url) fetchStickers(route.params.url);
+  }, [route.params?.url, fetchStickers]);
 
   const finish = (saved, failures) => {
     Haptics.notificationAsync(failures.length ? Haptics.NotificationFeedbackType.Warning : Haptics.NotificationFeedbackType.Success);
@@ -98,140 +104,136 @@ export default function ImportScreen({ route, navigation }) {
       return next;
     });
 
-  const cellSize = (width - 16) / 3 - 8;
+  const cellSize = (width - 22) / 3 - 10;
 
   return (
     <View style={[styles.root, { backgroundColor: t.bg }]}>
-      <View style={styles.inputRow}>
+      <View style={styles.field}>
+        <Art xml={SCRIBBLE} width={96} height={64} style={styles.scribble} />
+        <Headline thin="Got a" fat="link?" size={38} />
         <TextInput
           value={url}
           onChangeText={setUrl}
           placeholder="Paste a post or comment link"
-          placeholderTextColor={t.muted}
+          placeholderTextColor="#66606E"
           autoCapitalize="none"
           autoCorrect={false}
           keyboardType="url"
           returnKeyType="go"
-          onSubmitEditing={() => pluck(url)}
-          style={[styles.input, { backgroundColor: t.card, color: t.text, borderColor: t.border }]}
+          onSubmitEditing={() => fetchStickers(url)}
+          style={styles.input}
         />
-        <Pressable onPress={() => pluck(url)} style={[styles.btn, { backgroundColor: t.accent }]} disabled={state.phase === 'loading'}>
-          <Text style={[styles.btnText, { color: t.accentText }]}>Pluck</Text>
-        </Pressable>
+        <TextInput
+          value={tags}
+          onChangeText={setTags}
+          placeholder="Tags for these (optional): cat, reaction"
+          placeholderTextColor="#66606E"
+          autoCapitalize="none"
+          style={styles.input}
+        />
+        <Button
+          label={state.phase === 'loading' ? 'Fetching…' : 'Fetch the stickers'}
+          onPress={() => fetchStickers(url)}
+          disabled={state.phase === 'loading' || state.phase === 'saving'}
+          color={PINK}
+        />
       </View>
-      <TextInput
-        value={tags}
-        onChangeText={setTags}
-        placeholder="Tags for these (optional): cat, reaction"
-        placeholderTextColor={t.muted}
-        autoCapitalize="none"
-        style={[styles.input, styles.tags, { backgroundColor: t.card, color: t.text, borderColor: t.border }]}
-      />
 
-      {state.phase === 'loading' && (
+      {(state.phase === 'loading' || state.phase === 'saving') && (
         <View style={styles.center}>
           <ActivityIndicator size="large" color={t.accent} />
-          <Text style={[styles.muted, { color: t.muted }]}>Rummaging through the comments…</Text>
-        </View>
-      )}
-
-      {state.phase === 'saving' && (
-        <View style={styles.center}>
-          <ActivityIndicator size="large" color={t.accent} />
-          <Text style={[styles.muted, { color: t.muted }]}>
-            Saving {state.done}/{state.total}…
-          </Text>
+          <Txt size={16} color={t.muted}>
+            {state.phase === 'loading' ? 'Rummaging through the comments…' : `Saving ${state.done}/${state.total}…`}
+          </Txt>
         </View>
       )}
 
       {state.phase === 'error' && (
-        <View style={[styles.card, { backgroundColor: t.card, borderColor: t.border }]}>
-          <Text style={[styles.cardTitle, { color: t.text }]}>
+        <Bubble bg={YELLOW} style={styles.card}>
+          <Txt font="bold" size={17} color={INK}>
             {ERROR_COPY[state.error.code] ?? state.error.message ?? 'Something went wrong.'}
-          </Text>
+          </Txt>
           {state.error.code === 'RATE_LIMITED' && state.error.retryAfterSec != null && (
-            <Text style={{ color: t.muted }}>Try again in about {Math.ceil(state.error.retryAfterSec / 60)} min.</Text>
+            <Txt color={INK}>Try again in about {Math.ceil(state.error.retryAfterSec / 60)} min.</Txt>
           )}
           {(state.error.fallback === 'manual_capture' || ['AUTH_REQUIRED', 'NO_STICKERS'].includes(state.error.code)) && (
-            <ManualCaptureSteps url={findUrl(url)} onPick={captureManually} t={t} />
+            <ManualCaptureSteps url={findUrl(url)} onPick={captureManually} />
           )}
-        </View>
+        </Bubble>
       )}
 
       {state.phase === 'results' && (
         <>
-          {state.result.warnings?.map((w) => (
-            <Text key={w} style={[styles.warning, { color: t.muted }]}>
-              ⚠️ {w}
-            </Text>
-          ))}
-          {state.result.fallback === 'manual_capture' && <ManualCaptureSteps url={state.result.sourceUrl} onPick={captureManually} t={t} compact />}
           <FlatList
             data={state.result.candidates}
             keyExtractor={(c) => c.url}
             numColumns={3}
-            contentContainerStyle={styles.grid}
+            contentContainerStyle={{ padding: 11, paddingBottom: insets.bottom + 100 }}
+            ListHeaderComponent={
+              <>
+                {state.result.warnings?.map((w) => (
+                  <Bubble key={w} bg={YELLOW} style={styles.warning}>
+                    <Txt color={INK}>{w}</Txt>
+                  </Bubble>
+                ))}
+                {state.result.fallback === 'manual_capture' && (
+                  <Bubble bg={t.card} style={styles.warning}>
+                    <ManualCaptureSteps url={state.result.sourceUrl} onPick={captureManually} color={t.text} compact />
+                  </Bubble>
+                )}
+              </>
+            }
             renderItem={({ item }) => (
               <StickerCell sticker={item} size={cellSize} selected={selected.has(item.url)} onPress={() => toggle(item.url)} />
             )}
           />
-          <Pressable
+          <Button
+            label={selected.size ? `Save ${selected.size} to vault` : 'Tap stickers to select'}
             onPress={saveSelected}
             disabled={selected.size === 0}
-            style={[styles.saveBar, { backgroundColor: selected.size ? t.accent : t.chip }]}
-          >
-            <Text style={[styles.btnText, { color: selected.size ? t.accentText : t.muted }]}>
-              {selected.size ? `Save ${selected.size} to vault` : 'Tap stickers to select'}
-            </Text>
-          </Pressable>
+            bg={LIME}
+            color={INK}
+            style={[styles.saveBar, { bottom: insets.bottom + 16 }]}
+          />
         </>
       )}
 
       {state.phase === 'idle' && (
-        <View style={[styles.card, { backgroundColor: t.card, borderColor: t.border }]}>
-          <Text style={[styles.cardTitle, { color: t.text }]}>No link? No problem.</Text>
-          <ManualCaptureSteps onPick={captureManually} t={t} compact />
-        </View>
+        <Bubble bg={t.card} style={styles.card}>
+          <Txt font="fat" size={20}>
+            No link? No problem.
+          </Txt>
+          <ManualCaptureSteps onPick={captureManually} color={t.text} compact />
+        </Bubble>
       )}
     </View>
   );
 }
 
-function ManualCaptureSteps({ url, onPick, t, compact }) {
+function ManualCaptureSteps({ url, onPick, color = INK, compact }) {
   return (
-    <View style={{ gap: 8, marginTop: compact ? 4 : 12, paddingHorizontal: compact ? 12 : 0 }}>
+    <View style={{ gap: 10, marginTop: compact ? 0 : 6 }}>
       {!compact && (
-        <Text style={{ color: t.muted, lineHeight: 20 }}>
-          1. Open the post and screenshot the comment.{'\n'}2. Pick the screenshot and crop to the sticker.
-        </Text>
+        <Txt color={color}>
+          1. Open the post and screenshot the comment.{'\n'}2. Pick the screenshot and tap the sticker.
+        </Txt>
       )}
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        {url && (
-          <Pressable onPress={() => WebBrowser.openBrowserAsync(url)} style={[styles.ghost, { borderColor: t.accent }]}>
-            <Text style={{ color: t.accent, fontWeight: '700' }}>Open post</Text>
-          </Pressable>
-        )}
-        <Pressable onPress={onPick} style={[styles.ghost, { borderColor: t.accent }]}>
-          <Text style={{ color: t.accent, fontWeight: '700' }}>✂️ Cut from a screenshot</Text>
-        </Pressable>
+      <View style={styles.row}>
+        {url && <Ghost label="Open post" onPress={() => WebBrowser.openBrowserAsync(url)} color={color} />}
+        <Ghost label="Use a screenshot" icon="scissors" onPress={onPick} color={color} />
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, paddingTop: 12 },
-  inputRow: { flexDirection: 'row', paddingHorizontal: 12, gap: 8 },
-  input: { flex: 1, borderRadius: 12, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 11, fontSize: 15 },
-  tags: { flex: 0, marginHorizontal: 12, marginTop: 8 },
-  btn: { borderRadius: 12, paddingHorizontal: 18, justifyContent: 'center' },
-  btnText: { fontWeight: '800', fontSize: 16 },
-  center: { alignItems: 'center', marginTop: 48, gap: 12 },
-  muted: { fontSize: 14 },
-  card: { margin: 12, padding: 16, borderRadius: 16, borderWidth: 1, gap: 6 },
-  cardTitle: { fontSize: 16, fontWeight: '700', lineHeight: 22 },
-  warning: { paddingHorizontal: 16, paddingTop: 8, fontSize: 13 },
-  grid: { padding: 8, paddingBottom: 100 },
-  saveBar: { position: 'absolute', left: 16, right: 16, bottom: 32, borderRadius: 16, paddingVertical: 16, alignItems: 'center' },
-  ghost: { borderWidth: 1.5, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10 },
+  root: { flex: 1 },
+  field: { backgroundColor: PINK, paddingHorizontal: 20, paddingTop: 4, paddingBottom: 22, gap: 10 },
+  scribble: { position: 'absolute', right: 18, top: -8, transform: [{ rotate: '8deg' }] },
+  input: { minHeight: 50, borderRadius: 25, paddingHorizontal: 20, fontSize: 16, fontFamily: FONT.body, backgroundColor: '#FFFFFF', color: INK },
+  center: { alignItems: 'center', marginTop: 48, gap: 14 },
+  card: { margin: 16, gap: 10 },
+  warning: { margin: 5, marginBottom: 8, gap: 8 },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  saveBar: { position: 'absolute', left: 16, right: 16 },
 });

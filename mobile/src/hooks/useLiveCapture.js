@@ -1,25 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
-import PluckNative from '../../modules/pluck-native';
+import StyxNative from '../../modules/styx-native';
 
 /**
- * Live capture: the "Pluck" screen broadcast (targets/broadcast) watches TikTok, cuts out every sticker
+ * Live capture: the "STYX" screen broadcast (targets/broadcast) watches TikTok, cuts out every sticker
  * the user opens, and leaves the frames in a shared folder. This hook moves them into the vault:
- * one frame -> still sticker, several -> moving WebP. Runs when Pluck opens, comes back to the
+ * one frame -> still sticker, several -> moving WebP. Runs when STYX opens, comes back to the
  * foreground, or the extension pings it.
  */
 export function useLiveCapture(addLocal) {
   const busy = useRef(false);
   const [importing, setImporting] = useState(0);
-  const [lastBatch, setLastBatch] = useState(null); // { count, at } for the "just plucked N" toast
+  const [lastBatch, setLastBatch] = useState(null); // { count, at } for the "N new stickers" note
 
   const drain = useCallback(async () => {
-    if (!PluckNative?.listBroadcastCaptures || busy.current) return;
+    if (!StyxNative?.listBroadcastCaptures || busy.current) return;
     busy.current = true;
     let added = 0;
     try {
       // Loop: more can arrive while we're busy encoding.
-      for (let captures = PluckNative.listBroadcastCaptures(); captures.length; captures = PluckNative.listBroadcastCaptures()) {
+      for (let captures = StyxNative.listBroadcastCaptures(); captures.length; captures = StyxNative.listBroadcastCaptures()) {
         setImporting(captures.length);
         for (const c of captures) {
           try {
@@ -28,7 +28,7 @@ export function useLiveCapture(addLocal) {
               let animated = false;
               if (c.frames.length > 1) {
                 try {
-                  uri = await PluckNative.buildAnimatedSticker(c.frames.map((f) => f.uri), c.frames.map((f) => f.ms));
+                  uri = await StyxNative.buildAnimatedSticker(c.frames.map((f) => f.uri), c.frames.map((f) => f.ms));
                   animated = true;
                 } catch {
                   // Too big even after shrinking: keep the first frame as a still sticker rather than lose it.
@@ -38,7 +38,7 @@ export function useLiveCapture(addLocal) {
               added++;
             }
           } finally {
-            PluckNative.removeBroadcastCapture(c.id);
+            StyxNative.removeBroadcastCapture(c.id);
           }
         }
       }
@@ -50,17 +50,17 @@ export function useLiveCapture(addLocal) {
   }, [addLocal]);
 
   useEffect(() => {
-    if (!PluckNative?.listBroadcastCaptures) return;
+    if (!StyxNative?.listBroadcastCaptures) return;
     drain();
     const app = AppState.addEventListener('change', (s) => s === 'active' && drain());
-    const sub = PluckNative.addListener?.('onBroadcastCapture', drain);
+    const sub = StyxNative.addListener?.('onBroadcastCapture', drain);
     return () => {
       app.remove();
       sub?.remove();
     };
   }, [drain]);
 
-  const start = useCallback(() => PluckNative?.showBroadcastPicker?.(), []);
+  const start = useCallback(() => StyxNative?.showBroadcastPicker?.(), []);
 
-  return { available: Boolean(PluckNative?.showBroadcastPicker), start, importing, lastBatch };
+  return { available: Boolean(StyxNative?.showBroadcastPicker), start, importing, lastBatch };
 }

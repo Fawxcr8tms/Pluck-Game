@@ -4,9 +4,9 @@ import { AppState, Platform } from 'react-native';
 import { findUrl } from '../lib/links';
 
 /**
- * "You copied a link. Pluck it?"
+ * "You copied a link. STYX it?"
  * We only *check* whether the clipboard has a URL when the app comes to the foreground. That check
- * doesn't trigger iOS's "Pluck pasted from ..." banner. We *read* it only when the user taps the banner.
+ * doesn't trigger iOS's "STYX pasted from ..." banner. We *read* it only when the user taps the banner.
  */
 export function useClipboardLink() {
   const [hasLink, setHasLink] = useState(false);

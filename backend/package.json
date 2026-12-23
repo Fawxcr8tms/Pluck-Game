@@ -1,8 +1,8 @@
 {
-  "name": "pluck-backend",
+  "name": "styx-backend",
   "version": "0.1.0",
   "private": true,
-  "description": "Sticker extractor + import API for Pluck",
+  "description": "Sticker extractor + import API for STYX",
   "type": "module",
   "main": "src/server.js",
   "engines": { "node": ">=20" },

@@ -1,12 +1,21 @@
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
-import { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Checkerboard from '../components/Checkerboard';
+import { Art, Button, Ghost, Headline, Txt } from '../components/ui';
+import { burst, drips, sparkles } from '../lib/art';
 import { detectPlatform } from '../lib/links';
-import { useTheme } from '../lib/theme';
+import { CORAL, INK, LIME, PINK, PURPLE, YELLOW } from '../lib/theme';
 import { currentPack, liftSubject, nativeAvailable, packFor, sendPackToWhatsApp, whatsappErrorMessage } from '../native/stickerExport';
 import { useVault } from '../state/VaultContext';
+
+const BURST = burst(CORAL);
+const SPARKLES = sparkles(INK);
+const DRIPS = drips('#FFFFFF');
 
 /**
  * Screenshot in, sticker out:
@@ -16,7 +25,7 @@ import { useVault } from '../state/VaultContext';
  * When the cut-out fails we fall back to a square crop and ask before saving.
  */
 export default function CutoutScreen({ route, navigation }) {
-  const t = useTheme();
+  const insets = useSafeAreaInsets();
   const { addLocal, remove, stickers, ensureLocalFile } = useVault();
   const { uri, sourceUrl = null } = route.params;
   const [natural, setNatural] = useState(null); // image pixel size
@@ -107,7 +116,7 @@ export default function CutoutScreen({ route, navigation }) {
         await sendPackToWhatsApp(pack, ensureLocalFile);
         navigation.popToTop();
       } catch (err) {
-        Alert.alert('Saved to Pluck', whatsappErrorMessage(err, pack), [{ text: 'OK', onPress: () => navigation.popToTop() }]);
+        Alert.alert('Saved', whatsappErrorMessage(err, pack), [{ text: 'OK', onPress: () => navigation.popToTop() }]);
       }
     } catch (err) {
       setPhase('preview');
@@ -118,14 +127,23 @@ export default function CutoutScreen({ route, navigation }) {
   const pack = currentPack(stickers);
   const unlocksNow = pack.missing === 1;
 
+  // Each step gets its own colour: purple to aim, yellow to check, lime when it's in the bag.
+  const picking = phase === 'pick' || phase === 'working';
+  const field = picking ? PURPLE : phase === 'saved' ? LIME : YELLOW;
+  useEffect(() => {
+    navigation.setOptions({ headerStyle: { backgroundColor: field }, headerTintColor: picking ? '#FFFFFF' : INK });
+  }, [navigation, field, picking]);
+
   return (
-    <View style={[styles.root, { backgroundColor: t.bg }]}>
-      {phase === 'pick' || phase === 'working' ? (
+    <View style={[styles.root, { backgroundColor: field, paddingBottom: insets.bottom + 16 }]}>
+      <StatusBar style={picking ? 'light' : 'dark'} />
+      {picking ? (
         <>
-          <Text style={[styles.title, { color: t.text }]}>Tap the sticker</Text>
-          <Text style={[styles.sub, { color: t.muted }]}>
-            {nativeAvailable ? 'One tap: Pluck cuts it out and saves it.' : 'Pluck crops a square around your tap.'}
-          </Text>
+          <Headline thin="Tap the" fat="sticker" color="#FFFFFF" fatColor={PINK} size={38} />
+          <Txt size={16} color="#FFFFFF">
+            {nativeAvailable ? 'One tap: STYX cuts it out and saves it.' : 'STYX crops a square around your tap.'}
+          </Txt>
+          <Art xml={DRIPS} width={64} height={48} style={styles.drips} />
           <Pressable style={styles.stage} onPress={onTap} onLayout={(e) => setBox(e.nativeEvent.layout)} disabled={phase === 'working'}>
             <Image
               source={{ uri }}
@@ -136,84 +154,66 @@ export default function CutoutScreen({ route, navigation }) {
             {phase === 'working' && (
               <View style={styles.scrim}>
                 <ActivityIndicator size="large" color="#fff" />
-                <Text style={styles.scrimText}>Snip snip…</Text>
+                <Txt font="fat" size={20} color="#FFFFFF">
+                  Snip snip…
+                </Txt>
               </View>
             )}
           </Pressable>
         </>
       ) : phase === 'saved' ? (
         <>
-          <Text style={[styles.title, { color: t.text }]}>{saved.sentTo ? `Sent to WhatsApp 🎉` : 'Saved ✂️'}</Text>
-          <Text style={[styles.sub, { color: t.muted }]}>
+          <Headline thin={saved.sentTo ? 'Off to' : 'In the'} fat={saved.sentTo ? 'WhatsApp' : 'vault'} size={38} />
+          <Txt size={16} color={INK}>
             {hint ??
               (saved.sentTo
                 ? `${saved.sentTo} now has ${saved.packCount} stickers. Confirm in WhatsApp.`
                 : `${3 - saved.packCount} more and your WhatsApp pack unlocks.`)}
-          </Text>
-          <View style={[styles.preview, { borderColor: t.border }]}>
-            <Checkerboard />
-            <Image source={{ uri: saved.sticker.localUri }} style={styles.previewImg} contentFit="contain" />
-          </View>
-          <Pressable onPress={() => navigation.popToTop()} style={[styles.primary, { backgroundColor: t.accent }]}>
-            <Text style={[styles.primaryText, { color: t.accentText }]}>Done</Text>
-          </Pressable>
+          </Txt>
+          <Preview uri={saved.sticker.localUri} />
+          <Button label="Done" onPress={() => navigation.popToTop()} color={LIME} />
           <View style={styles.row}>
-            <Pressable
+            <Ghost
+              label="Undo"
               onPress={async () => {
                 await undo();
                 navigation.popToTop();
               }}
-              style={[styles.ghost, { borderColor: t.accent }]}
-            >
-              <Text style={{ color: t.accent, fontWeight: '700' }}>Undo</Text>
-            </Pressable>
-            <Pressable onPress={undo} style={[styles.ghost, { borderColor: t.accent }]}>
-              <Text style={{ color: t.accent, fontWeight: '700' }}>Wrong one? Tap again</Text>
-            </Pressable>
+            />
+            <Ghost label="Wrong one? Tap again" onPress={undo} />
           </View>
         </>
       ) : (
         <>
-          <Text style={[styles.title, { color: t.text }]}>{result.method === 'lift' ? 'Got it ✂️' : 'Close enough?'}</Text>
-          {hint && <Text style={[styles.sub, { color: t.muted }]}>{hint}</Text>}
-          <View style={[styles.preview, { borderColor: t.border }]}>
-            <Checkerboard />
-            <Image source={{ uri: result.uri }} style={styles.previewImg} contentFit="contain" />
-          </View>
-
-          <Pressable
+          <Headline thin={result.method === 'lift' ? 'Got' : 'Close'} fat={result.method === 'lift' ? 'it' : 'enough?'} size={38} />
+          {hint && (
+            <Txt size={16} color={INK}>
+              {hint}
+            </Txt>
+          )}
+          <Preview uri={result.uri} />
+          <Button
+            label={phase === 'saving' ? 'Saving…' : pack.missing > 1 ? 'Save it' : unlocksNow ? 'Save and unlock WhatsApp' : 'Save and send to WhatsApp'}
             onPress={() => save({ thenWhatsApp: pack.missing <= 1 })}
             disabled={phase === 'saving'}
-            style={[styles.primary, { backgroundColor: t.accent }]}
-          >
-            <Text style={[styles.primaryText, { color: t.accentText }]}>
-              {phase === 'saving' ? 'Saving…' : pack.missing > 1 ? 'Save to Pluck' : unlocksNow ? 'Save + unlock WhatsApp pack 🎉' : 'Save + send to WhatsApp'}
-            </Text>
-          </Pressable>
+            color={YELLOW}
+          />
           {pack.missing > 1 && (
-            <Text style={[styles.sub, { color: t.muted, textAlign: 'center' }]}>
+            <Txt size={15} color={INK} style={{ textAlign: 'center' }}>
               {pack.missing - 1} more after this and your WhatsApp pack unlocks.
-            </Text>
+            </Txt>
           )}
           <View style={styles.row}>
-            {pack.missing <= 1 && (
-              <Pressable onPress={() => save({ thenWhatsApp: false })} style={[styles.ghost, { borderColor: t.accent }]}>
-                <Text style={{ color: t.accent, fontWeight: '700' }}>Just save</Text>
-              </Pressable>
-            )}
-            <Pressable onPress={() => setPhase('pick')} style={[styles.ghost, { borderColor: t.accent }]}>
-              <Text style={{ color: t.accent, fontWeight: '700' }}>Try again</Text>
-            </Pressable>
+            {pack.missing <= 1 && <Ghost label="Just save" onPress={() => save({ thenWhatsApp: false })} />}
+            <Ghost label="Try again" onPress={() => setPhase('pick')} />
             {result.method === 'lift' && (
-              <Pressable
+              <Ghost
+                label="Square crop"
                 onPress={async () => {
                   setResult({ uri: await squareCrop(result.point), method: 'square', point: result.point });
                   setHint('Square crop instead.');
                 }}
-                style={[styles.ghost, { borderColor: t.accent }]}
-              >
-                <Text style={{ color: t.accent, fontWeight: '700' }}>Square crop</Text>
-              </Pressable>
+              />
             )}
           </View>
         </>
@@ -222,25 +222,28 @@ export default function CutoutScreen({ route, navigation }) {
   );
 }
 
-function Checkerboard() {
-  const cells = [];
-  for (let r = 0; r < 12; r++) for (let c = 0; c < 12; c++) {
-    cells.push(<View key={`${r}-${c}`} style={{ width: `${100 / 12}%`, height: `${100 / 12}%`, backgroundColor: (r + c) % 2 ? '#E9E4EE' : '#FFFFFF' }} />);
-  }
-  return <View style={[StyleSheet.absoluteFill, { flexDirection: 'row', flexWrap: 'wrap' }]}>{cells}</View>;
+function Preview({ uri }) {
+  return (
+    <View style={styles.previewWrap}>
+      <Art xml={BURST} width={150} style={styles.burst} />
+      <View style={styles.preview}>
+        <Checkerboard />
+        <Image source={{ uri }} style={styles.previewImg} contentFit="contain" />
+      </View>
+      <Art xml={SPARKLES} width={76} style={styles.sparkles} />
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, padding: 16, gap: 10 },
-  title: { fontSize: 24, fontWeight: '900', letterSpacing: -0.5 },
-  sub: { fontSize: 14, lineHeight: 20 },
-  stage: { flex: 1, borderRadius: 18, overflow: 'hidden', backgroundColor: '#00000010' },
-  scrim: { ...StyleSheet.absoluteFillObject, backgroundColor: '#0006', alignItems: 'center', justifyContent: 'center', gap: 10 },
-  scrimText: { color: '#fff', fontWeight: '700' },
-  preview: { aspectRatio: 1, width: '100%', borderRadius: 24, overflow: 'hidden', borderWidth: 1, marginVertical: 8 },
-  previewImg: { ...StyleSheet.absoluteFillObject, margin: 24 },
-  primary: { borderRadius: 16, paddingVertical: 16, alignItems: 'center' },
-  primaryText: { fontWeight: '800', fontSize: 16 },
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' },
-  ghost: { borderWidth: 1.5, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10 },
+  root: { flex: 1, paddingHorizontal: 20, paddingTop: 4, gap: 10 },
+  drips: { position: 'absolute', right: 22, top: 2 },
+  stage: { flex: 1, borderRadius: 32, overflow: 'hidden', backgroundColor: '#FFFFFF2E', marginTop: 6 },
+  scrim: { ...StyleSheet.absoluteFillObject, backgroundColor: '#2E2B33B3', alignItems: 'center', justifyContent: 'center', gap: 12 },
+  previewWrap: { flex: 1, maxHeight: 400, alignItems: 'center', justifyContent: 'center', marginVertical: 10 },
+  preview: { aspectRatio: 1, height: '88%', maxWidth: '88%', borderRadius: 44, overflow: 'hidden', transform: [{ rotate: '-3deg' }] },
+  previewImg: { ...StyleSheet.absoluteFillObject, margin: 28 },
+  burst: { position: 'absolute', right: -34, top: -18 },
+  sparkles: { position: 'absolute', left: -6, bottom: -10 },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center' },
 });

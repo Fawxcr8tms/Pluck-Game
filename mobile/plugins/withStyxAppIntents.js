@@ -2,10 +2,10 @@ const fs = require('fs');
 const path = require('path');
 const { IOSConfig, withDangerousMod, withXcodeProject } = require('expo/config-plugins');
 
-const FILE = 'PluckAppIntents.swift';
+const FILE = 'StyxAppIntents.swift';
 
-/** Copies the App Intent into the iOS app target so Shortcuts can find "Cut Sticker with Pluck". */
-module.exports = function withPluckAppIntents(config) {
+/** Copies the App Intent into the iOS app target so Shortcuts can find "Cut Sticker with STYX". */
+module.exports = function withStyxAppIntents(config) {
   config = withDangerousMod(config, [
     'ios',
     (cfg) => {

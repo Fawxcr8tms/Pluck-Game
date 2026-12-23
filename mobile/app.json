@@ -1,17 +1,17 @@
 {
   "expo": {
-    "name": "Pluck",
-    "slug": "pluck",
-    "scheme": "pluck",
+    "name": "STYX",
+    "slug": "styx",
+    "scheme": "styx",
     "version": "0.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "bundleIdentifier": "com.fawxcr8tms.pluck",
+      "bundleIdentifier": "com.fawxcr8tms.styx",
       "supportsTablet": false,
       "infoPlist": {
-        "NSPhotoLibraryAddUsageDescription": "Pluck saves stickers to your photo library when you ask it to.",
-        "NSPhotoLibraryUsageDescription": "Pluck lets you pick a screenshot to cut a sticker from.",
+        "NSPhotoLibraryAddUsageDescription": "STYX saves stickers to your photo library when you ask it to.",
+        "NSPhotoLibraryUsageDescription": "STYX lets you pick a screenshot to cut a sticker from.",
         "LSApplicationQueriesSchemes": [
           "whatsapp"
         ],
@@ -20,11 +20,19 @@
       "buildNumber": "1"
     },
     "android": {
-      "package": "com.fawxcr8tms.pluck",
+      "package": "com.fawxcr8tms.styx",
       "permissions": []
     },
     "plugins": [
       "expo-dev-client",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#B8F400",
+          "image": "./assets/splash.png",
+          "imageWidth": 232
+        }
+      ],
       [
         "expo-share-intent",
         {
@@ -46,18 +54,20 @@
       [
         "expo-media-library",
         {
-          "savePhotosPermission": "Pluck saves stickers to your photo library when you ask it to.",
+          "savePhotosPermission": "STYX saves stickers to your photo library when you ask it to.",
           "isAccessMediaLocationEnabled": false
         }
       ],
       [
         "expo-image-picker",
         {
-          "photosPermission": "Pluck lets you pick a screenshot to cut a sticker from."
+          "photosPermission": "STYX lets you pick a screenshot to cut a sticker from."
         }
       ],
-      "./plugins/withPluckAppIntents",
-      "@bacons/apple-targets"
-    ]
+      "./plugins/withStyxAppIntents",
+      "@bacons/apple-targets",
+      "expo-font"
+    ],
+    "icon": "./assets/icon.png"
   }
 }

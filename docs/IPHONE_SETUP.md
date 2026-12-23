@@ -1,8 +1,8 @@
-# Getting Pluck onto your iPhone
+# Getting STYX onto your iPhone
 
-**The flow:** screenshot a comment → share the screenshot to Pluck → tap the sticker → Pluck cuts it out → once you have 3, tap **Send** and WhatsApp asks "Add to WhatsApp?".
+**The flow:** screenshot a comment → share the screenshot to STYX → tap the sticker → STYX cuts it out → once you have 3, tap **Send** and WhatsApp asks "Add to WhatsApp?".
 
-Pluck includes its own native iPhone code (the cut-out and the WhatsApp hand-off), so **Expo Go can't run it**. You need a real build. Your options:
+STYX includes its own native iPhone code (the cut-out and the WhatsApp hand-off), so **Expo Go can't run it**. You need a real build. Your options:
 
 | | A. No computer (recommended for you) | B. With a Mac |
 |---|---|---|
@@ -28,7 +28,7 @@ You do the account steps (they need your identity and payment); the build comman
    npx eas-cli submit --platform ios --latest            # uploads to App Store Connect / TestFlight
    ```
    The first `build` needs your Apple ID login to create signing certificates. Do that step yourself in a terminal you control, or let EAS's web flow handle it: never paste your Apple password into a chat.
-6. On your iPhone install **TestFlight** from the App Store, accept the invite email, install Pluck.
+6. On your iPhone install **TestFlight** from the App Store, accept the invite email, install STYX.
 
 ## Option B: Mac + Xcode (free, 7-day builds)
 
@@ -42,23 +42,23 @@ On the iPhone: Settings → General → VPN & Device Management → trust your d
 
 ## Live capture (TikTok, moving stickers too)
 
-1. In Pluck tap **🔴 Live** → **Start Broadcast**. A red pill appears at the top of the screen: Pluck is watching.
+1. In STYX tap **Live** → **Start Broadcast**. A red pill appears at the top of the screen: STYX is watching.
 2. Open TikTok, open the comments, and **tap any sticker** so its preview sheet pops up. Hold it ~1 s (a moving one: let it play; up to 10 s is kept).
 3. Open as many as you like. Each one is cut to its exact rectangle the moment the sheet appears.
-4. Back in Pluck they appear in the vault (moving ones become animated WebP). Tap the red pill → Stop when done.
-5. Still and moving stickers go into separate WhatsApp packs ("Pluck 1", "Pluck Moving 1"): WhatsApp doesn't allow mixing.
+4. Back in STYX they appear in the vault (moving ones become animated WebP). Tap the red pill → Stop when done.
+5. Still and moving stickers go into separate WhatsApp packs ("STYX 1", "STYX Moving 1"): WhatsApp doesn't allow mixing.
 
 Everything is processed on the phone; nothing is uploaded. Recognition is tuned to **TikTok's light-mode sticker sheet** (the white pop-up). Dark mode, Instagram and Facebook use different pop-ups and aren't recognised yet.
 
 ## Using it (screenshots)
 
 1. In Instagram/TikTok/Facebook, screenshot the comment with the sticker.
-2. Tap the screenshot preview → Share → **Pluck** (first time: scroll the share row → More → enable Pluck).
+2. Tap the screenshot preview → Share → **STYX** (first time: scroll the share row → More → enable STYX).
 3. Tap the sticker. On iOS 17+ it's cut out automatically; on iOS 16 you get a square crop.
 4. Save. After your 3rd sticker, tap **Send** on the WhatsApp card → WhatsApp opens → **Add to WhatsApp**.
-5. New stickers join the same pack (up to 30, then "Pluck 2" starts). Tap Send again to update the pack in WhatsApp.
+5. New stickers join the same pack (up to 30, then "STYX 2" starts). Tap Send again to update the pack in WhatsApp.
 
-Also works: long-press a sticker in Photos → **Copy** → in Pluck tap **📋 Paste**.
+Also works: long-press a sticker in Photos → **Copy** → in STYX tap **Paste**.
 
 ## Known gaps (honest list)
 
@@ -67,14 +67,14 @@ Also works: long-press a sticker in Photos → **Copy** → in Pluck tap **📋 
 - **WhatsApp on iPad** may not accept third-party packs; this targets WhatsApp on iPhone.
 - **Animated stickers** come out static from screenshots. Use Live capture for moving ones.
 - **Live capture: TikTok light mode only** for now, and only stickers you open (tap) so the preview sheet shows. Stickers keep the sheet's white background (no cut-out yet).
-- **Live capture needs a paid account or a Mac build.** Apple doesn't let free Apple IDs use App Groups (how the capture extension hands stickers to Pluck), so Option B's free signing may refuse it.
+- **Live capture needs a paid account or a Mac build.** Apple doesn't let free Apple IDs use App Groups (how the capture extension hands stickers to STYX), so Option B's free signing may refuse it.
 
 ## Back Tap setup (one time, about 1 minute)
 
 1. Open **Shortcuts** → **+** → add the action **Take Screenshot**.
-2. Add the action **Cut Sticker with Pluck** (search "Pluck"). It picks up the screenshot automatically.
-3. Name it "Pluck it" → Done.
-4. **Settings → Accessibility → Touch → Back Tap → Double Tap → Pluck it.**
+2. Add the action **Cut Sticker with STYX** (search "STYX"). It picks up the screenshot automatically.
+3. Name it "Grab it" → Done.
+4. **Settings → Accessibility → Touch → Back Tap → Double Tap → Grab it.**
 
 Now, anywhere (TikTok, Instagram, Facebook comments): **double-tap the back of the phone → tap the sticker.** It's cut out and saved; once your pack has 3+, it goes straight to WhatsApp (which asks you to confirm).
 

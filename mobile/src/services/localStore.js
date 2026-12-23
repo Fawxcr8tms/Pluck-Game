@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Directory, File, Paths } from 'expo-file-system';
 
-const INDEX_KEY = 'pluck:vault:v1';
+const INDEX_KEY = 'styx:vault:v1';
 const dir = new Directory(Paths.document, 'stickers');
 
 function ensureDir() {

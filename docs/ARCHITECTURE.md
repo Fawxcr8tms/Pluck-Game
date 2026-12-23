@@ -28,7 +28,7 @@ flowchart LR
 
 ## Flow
 
-1. **Capture.** A user shares a post from Instagram, TikTok, etc. to Pluck (iOS share extension or Android `ACTION_SEND`), or copies a link and taps the in-app banner. If they share a screenshot instead, it goes straight to manual import.
+1. **Capture.** A user shares a post from Instagram, TikTok, etc. to STYX (iOS share extension or Android `ACTION_SEND`), or copies a link and taps the in-app banner. If they share a screenshot instead, it goes straight to manual import.
 2. **Extract.** `POST /v1/extract {url}` returns ranked *candidates* and saves nothing. The pipeline:
    - canonicalises the URL (strips `igsh`, `fbclid`, `utm_*` and similar) so caching and in-flight de-duplication work
    - **YouTube** uses the official Data API (`commentThreads.list`)

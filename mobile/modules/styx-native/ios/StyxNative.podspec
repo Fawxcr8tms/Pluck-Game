@@ -1,9 +1,9 @@
 Pod::Spec.new do |s|
-  s.name           = 'PluckNative'
+  s.name           = 'StyxNative'
   s.version        = '0.1.0'
-  s.summary        = 'Sticker cut-out (Vision) and WhatsApp sticker-pack export for Pluck'
-  s.author         = 'Pluck'
-  s.homepage       = 'https://github.com/fawxcr8tms/pluck-game'
+  s.summary        = 'Sticker cut-out (Vision) and WhatsApp sticker-pack export for STYX'
+  s.author         = 'STYX'
+  s.homepage       = 'https://github.com/fawxcr8tms'
   s.license        = 'MIT'
   s.platforms      = { :ios => '16.4' }
   s.source         = { git: '' }

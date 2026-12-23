@@ -6,7 +6,7 @@ import UIKit
 import Vision
 import CoreImage
 
-final class PluckError: Exception, @unchecked Sendable {
+final class StyxError: Exception, @unchecked Sendable {
   private let message: String
   init(_ message: String) {
     self.message = message
@@ -23,14 +23,14 @@ func localPath(_ uri: String) -> String? {
   return nil
 }
 
-public class PluckNativeModule: Module {
+public class StyxNativeModule: Module {
   private var captureObserver: NSObjectProtocol?
   private var broadcastObserver: NSObjectProtocol?
 
   public func definition() -> ModuleDefinition {
-    Name("PluckNative")
+    Name("StyxNative")
 
-    // Back Tap: the "Cut Sticker with Pluck" Shortcuts action (PluckAppIntents.swift) drops a file here.
+    // Back Tap: the "Cut Sticker with STYX" Shortcuts action (StyxAppIntents.swift) drops a file here.
     Events("onPendingCapture", "onBroadcastCapture")
 
     OnCreate {
@@ -39,7 +39,7 @@ public class PluckNativeModule: Module {
 
     OnStartObserving {
       self.captureObserver = NotificationCenter.default.addObserver(
-        forName: Notification.Name("PluckPendingCapture"), object: nil, queue: .main
+        forName: Notification.Name("StyxPendingCapture"), object: nil, queue: .main
       ) { [weak self] _ in
         self?.sendEvent("onPendingCapture", [:])
       }
@@ -58,7 +58,7 @@ public class PluckNativeModule: Module {
       self.broadcastObserver = nil
     }
 
-    // Live capture: opens iOS's "Start Broadcast" sheet with Pluck's capture extension preselected.
+    // Live capture: opens iOS's "Start Broadcast" sheet with STYX's capture extension preselected.
     AsyncFunction("showBroadcastPicker") { () async in
       await BroadcastInbox.showPicker()
     }
@@ -79,15 +79,15 @@ public class PluckNativeModule: Module {
 
     Function("takePendingCapture") { () -> String? in
       let defaults = UserDefaults.standard
-      let uri = defaults.string(forKey: "pluck.pendingCapture")
-      defaults.removeObject(forKey: "pluck.pendingCapture")
+      let uri = defaults.string(forKey: "styx.pendingCapture")
+      defaults.removeObject(forKey: "styx.pendingCapture")
       return uri
     }
 
     // Tap-to-cut-out. Returns a transparent PNG of the thing under the user's finger.
     AsyncFunction("liftSubject") { (uri: String, x: Double, y: Double) async throws -> String in
       guard #available(iOS 17.0, *) else {
-        throw PluckError("Tap-to-cut-out needs iOS 17 or newer. Use the square crop instead.")
+        throw StyxError("Tap-to-cut-out needs iOS 17 or newer. Use the square crop instead.")
       }
       return try StickerCutter.lift(fileUri: uri, x: x, y: y)
     }
@@ -111,7 +111,7 @@ public class PluckNativeModule: Module {
 enum StickerCutter {
   static func lift(fileUri: String, x: Double, y: Double) throws -> String {
     guard let path = localPath(fileUri), let source = UIImage(contentsOfFile: path) else {
-      throw PluckError("Couldn't open that image.")
+      throw StyxError("Couldn't open that image.")
     }
     let full = try upright(source)
 
@@ -121,21 +121,21 @@ enum StickerCutter {
     let cx = x * Double(full.width), cy = y * Double(full.height)
     let window = CGRect(x: cx - side / 2, y: cy - side / 2, width: side, height: side)
       .intersection(CGRect(x: 0, y: 0, width: full.width, height: full.height)).integral
-    guard let crop = full.cropping(to: window) else { throw PluckError("Tap inside the picture.") }
+    guard let crop = full.cropping(to: window) else { throw StyxError("Tap inside the picture.") }
     let tapInCrop = CGPoint(x: (cx - window.minX) / window.width, y: (cy - window.minY) / window.height)
 
     let request = VNGenerateForegroundInstanceMaskRequest()
     let handler = VNImageRequestHandler(cgImage: crop, options: [:])
     try handler.perform([request])
     guard let result = request.results?.first, !result.allInstances.isEmpty else {
-      throw PluckError("Couldn't find a sticker there. Try tapping right on it, or use the square crop.")
+      throw StyxError("Couldn't find a sticker there. Try tapping right on it, or use the square crop.")
     }
 
     let instances = instanceNear(tapInCrop, in: result)
     let masked = try result.generateMaskedImage(ofInstances: instances, from: handler, croppedToInstancesExtent: true)
     let ciImage = CIImage(cvPixelBuffer: masked)
-    guard let cg = CIContext().createCGImage(ciImage, from: ciImage.extent) else { throw PluckError("Cut-out failed.") }
-    guard let png = UIImage(cgImage: cg).pngData() else { throw PluckError("Couldn't save the cut-out.") }
+    guard let cg = CIContext().createCGImage(ciImage, from: ciImage.extent) else { throw StyxError("Cut-out failed.") }
+    guard let png = UIImage(cgImage: cg).pngData() else { throw StyxError("Couldn't save the cut-out.") }
 
     let out = FileManager.default.temporaryDirectory.appendingPathComponent("cutout-\(UUID().uuidString).png")
     try png.write(to: out)
@@ -171,7 +171,7 @@ enum StickerCutter {
     let format = UIGraphicsImageRendererFormat()
     format.scale = image.scale
     let redrawn = UIGraphicsImageRenderer(size: image.size, format: format).image { _ in image.draw(at: .zero) }
-    guard let cg = redrawn.cgImage else { throw PluckError("Couldn't read that image.") }
+    guard let cg = redrawn.cgImage else { throw StyxError("Couldn't read that image.") }
     return cg
   }
 }
@@ -193,28 +193,28 @@ enum WhatsApp {
 
   static func buildPayload(identifier: String, name: String, publisher: String, stickerUris: [String], animated: Bool) throws -> Data {
     guard (3...30).contains(stickerUris.count) else {
-      throw PluckError("WhatsApp packs need 3 to 30 stickers (this one has \(stickerUris.count)).")
+      throw StyxError("WhatsApp packs need 3 to 30 stickers (this one has \(stickerUris.count)).")
     }
     let files = try stickerUris.map { uri -> Data in
-      guard let path = localPath(uri), let data = FileManager.default.contents(atPath: path) else { throw PluckError("A sticker file is missing.") }
+      guard let path = localPath(uri), let data = FileManager.default.contents(atPath: path) else { throw StyxError("A sticker file is missing.") }
       return data
     }
     // First frame only: good enough for the pack icon, and the only thing UIImage needs here.
     let images = try files.map { data -> UIImage in
       guard let img = SDImageWebPCoder.shared.decodedImage(with: data, options: [.decodeFirstFrameOnly: true]) ?? UIImage(data: data) else {
-        throw PluckError("A sticker file is damaged.")
+        throw StyxError("A sticker file is damaged.")
       }
       return img
     }
     let stickers = try zip(files, images).map { data, img -> [String: Any] in
       if animated {
-        guard data.count <= maxAnimatedBytes else { throw PluckError("A moving sticker is over WhatsApp's 500 KB limit.") }
+        guard data.count <= maxAnimatedBytes else { throw StyxError("A moving sticker is over WhatsApp's 500 KB limit.") }
         return ["image_data": data.base64EncodedString(), "emojis": ["😀"]]
       }
       return ["image_data": try webp(fit(img, side: canvas, margin: margin)).base64EncodedString(), "emojis": ["😀"]]
     }
     guard let tray = fit(images[0], side: 96, margin: 4).pngData(), tray.count <= maxTrayBytes else {
-      throw PluckError("Couldn't make the pack icon.")
+      throw StyxError("Couldn't make the pack icon.")
     }
     let json: [String: Any] = [
       "identifier": identifier,
@@ -231,7 +231,7 @@ enum WhatsApp {
 
   static func send(_ payload: Data) async throws {
     try await MainActor.run {
-      guard UIApplication.shared.canOpenURL(url) else { throw PluckError("WhatsApp isn't installed on this iPhone.") }
+      guard UIApplication.shared.canOpenURL(url) else { throw StyxError("WhatsApp isn't installed on this iPhone.") }
       UIPasteboard.general.setItems(
         [[pasteboardType: payload]],
         options: [.localOnly: true, .expirationDate: Date(timeIntervalSinceNow: 60)]
@@ -274,7 +274,7 @@ enum WhatsApp {
         return data
       }
     }
-    throw PluckError("A sticker is too detailed to fit WhatsApp's 100 KB limit.")
+    throw StyxError("A sticker is too detailed to fit WhatsApp's 100 KB limit.")
   }
 }
 
@@ -283,8 +283,8 @@ enum WhatsApp {
 /// The capture extension (targets/broadcast) writes finished captures to the shared App Group folder
 /// and pings us with a Darwin notification (the only signal that crosses process boundaries).
 enum BroadcastInbox {
-  static let appGroup = "group.com.fawxcr8tms.pluck"
-  static let capturedNotification = Notification.Name("PluckBroadcastCapture")
+  static let appGroup = "group.com.fawxcr8tms.styx"
+  static let capturedNotification = Notification.Name("StyxBroadcastCapture")
   private static var listening = false
 
   static var folder: URL? {
@@ -300,7 +300,7 @@ enum BroadcastInbox {
       { _, _, _, _, _ in
         DispatchQueue.main.async { NotificationCenter.default.post(name: BroadcastInbox.capturedNotification, object: nil) }
       },
-      "com.fawxcr8tms.pluck.captured" as CFString, nil, .deliverImmediately
+      "com.fawxcr8tms.styx.captured" as CFString, nil, .deliverImmediately
     )
   }
 
@@ -345,9 +345,9 @@ enum BroadcastInbox {
 
 enum AnimatedSticker {
   static func build(frameUris: [String], durationsMs: [Double]) throws -> String {
-    guard !frameUris.isEmpty, frameUris.count == durationsMs.count else { throw PluckError("No frames to animate.") }
+    guard !frameUris.isEmpty, frameUris.count == durationsMs.count else { throw StyxError("No frames to animate.") }
     var frames: [(image: UIImage, ms: Double)] = try zip(frameUris, durationsMs).map { uri, ms in
-      guard let path = localPath(uri), let img = UIImage(contentsOfFile: path) else { throw PluckError("A frame is missing.") }
+      guard let path = localPath(uri), let img = UIImage(contentsOfFile: path) else { throw StyxError("A frame is missing.") }
       return (image: WhatsApp.fit(img, side: WhatsApp.canvas, margin: WhatsApp.margin), ms: ms)
     }
     // WhatsApp: 10 s max. Trim from the end.
@@ -372,6 +372,6 @@ enum AnimatedSticker {
         (image: frames[i].image, ms: frames[i].ms + (i + 1 < frames.count ? frames[i + 1].ms : 0))
       }
     }
-    throw PluckError("This sticker moves too much to fit WhatsApp's 500 KB limit.")
+    throw StyxError("This sticker moves too much to fit WhatsApp's 500 KB limit.")
   }
 }

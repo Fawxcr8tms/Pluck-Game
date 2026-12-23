@@ -7,7 +7,7 @@ Short version: **no mobile OS lets a third-party app add stickers to the system 
 | Any messaging app (WhatsApp, Telegram, iMessage, Signal, Discord, …) | **System share sheet** (`expo-sharing`) with the local WebP | ✅ Works in the app now |
 | Any keyboard that pastes images (Gboard, SwiftKey, iOS keyboard in apps that accept images) | **Copy image to clipboard** (`expo-clipboard#setImageAsync`), then paste | ✅ Works now. Static only: the clipboard keeps the first frame of animated stickers. |
 | Photos / gallery | `expo-media-library#saveToLibraryAsync` | ✅ Works now. After that the user can make an iOS 17+ system sticker from Photos themselves. |
-| **WhatsApp sticker packs** | WhatsApp's official third-party pack API | 🟡 **iOS written** (`mobile/modules/pluck-native`), not yet tested on a device. Android not written. |
+| **WhatsApp sticker packs** | WhatsApp's official third-party pack API | 🟡 **iOS written** (`mobile/modules/styx-native`), not yet tested on a device. Android not written. |
 | **iMessage sticker drawer** | An iMessage app extension (`MSStickerBrowserViewController`) reading from a shared App Group | 🟡 Needs an extension target |
 | **Telegram packs** | Telegram's sticker-import intent (Android: `org.telegram.messenger.CREATE_STICKER_PACK`) | 🟡 Needs native module |
 | **Gboard sticker tray** | Gboard used to take third-party packs through Firebase App Indexing's Stickers API. That was deprecated, and I don't know of a public replacement. | ❌ Not possible that I know of. Use copy/paste or share. |
@@ -21,7 +21,7 @@ Short version: **no mobile OS lets a third-party app add stickers to the system 
 - Android: a `ContentProvider` exposing the pack metadata + files, then `Intent("com.whatsapp.intent.action.ENABLE_STICKER_PACK")` with `sticker_pack_id`, `sticker_pack_authority`, `sticker_pack_name`
 - iOS: the pack JSON (base64 WebP data) on `UIPasteboard` under WhatsApp's type, then open `whatsapp://stickerPack`
 
-The iOS side lives in `mobile/modules/pluck-native/ios/PluckNativeModule.swift` and follows WhatsApp's open-source sample (`github.com/WhatsApp/stickers`, `Interoperability.swift`): pack JSON on the pasteboard under `net.whatsapp.third-party.sticker-pack`, then open `whatsapp://stickerPack`. Stickers are re-encoded on the phone to 512×512 WebP ≤ 100 KB with a 16px margin, and the tray icon is a 96×96 PNG. Android still needs WhatsApp's `StickerContentProvider` ported.
+The iOS side lives in `mobile/modules/styx-native/ios/StyxNativeModule.swift` and follows WhatsApp's open-source sample (`github.com/WhatsApp/stickers`, `Interoperability.swift`): pack JSON on the pasteboard under `net.whatsapp.third-party.sticker-pack`, then open `whatsapp://stickerPack`. Stickers are re-encoded on the phone to 512×512 WebP ≤ 100 KB with a 16px margin, and the tray icon is a 96×96 PNG. Android still needs WhatsApp's `StickerContentProvider` ported.
 
 ## iMessage
 

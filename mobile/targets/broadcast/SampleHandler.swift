@@ -4,14 +4,14 @@ import ReplayKit
 import UniformTypeIdentifiers
 
 /// Shared with the main app (app.json `ios.entitlements`). Captures land in `<group>/Captures/<id>/`.
-let pluckAppGroup = "group.com.fawxcr8tms.pluck"
-let pluckCapturedNotification = "com.fawxcr8tms.pluck.captured"
+let styxAppGroup = "group.com.fawxcr8tms.styx"
+let styxCapturedNotification = "com.fawxcr8tms.styx.captured"
 
-/// Pluck's screen-recording extension.
+/// STYX's screen-recording extension.
 ///
 /// While the user scrolls TikTok, ReplayKit hands us every screen frame. We look at ~10 a second,
 /// find TikTok's white "sticker preview" sheet, cut out the exact sticker rectangle, and save its
-/// frames (one frame for a still sticker, up to 10 s for a moving one) for Pluck to turn into a
+/// frames (one frame for a still sticker, up to 10 s for a moving one) for STYX to turn into a
 /// WhatsApp sticker. Nothing leaves the phone.
 ///
 /// Broadcast extensions get roughly 50 MB of memory, so frames are analysed on a coarse grid and
@@ -234,7 +234,7 @@ final class Capture {
     self.start = start
     lastSeen = start
     id = "\(Int(Date().timeIntervalSince1970 * 1000))-\(UUID().uuidString.prefix(8))"
-    dir = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: pluckAppGroup)?
+    dir = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: styxAppGroup)?
       .appendingPathComponent("Captures", isDirectory: true)
       .appendingPathComponent(".\(id).partial", isDirectory: true)
     if let dir { try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true) }
@@ -260,7 +260,7 @@ final class Capture {
     if CGImageDestinationFinalize(dest) { frames.append((name, time)) }
   }
 
-  /// Writes capture.json, then renames the folder so Pluck never sees a half-written capture.
+  /// Writes capture.json, then renames the folder so STYX never sees a half-written capture.
   func save() {
     guard let dir else { return }
     let fm = FileManager.default
@@ -284,7 +284,7 @@ final class Capture {
     try? fm.moveItem(at: dir, to: dir.deletingLastPathComponent().appendingPathComponent(id, isDirectory: true))
 
     CFNotificationCenterPostNotification(
-      CFNotificationCenterGetDarwinNotifyCenter(), CFNotificationName(pluckCapturedNotification as CFString), nil, nil, true
+      CFNotificationCenterGetDarwinNotifyCenter(), CFNotificationName(styxCapturedNotification as CFString), nil, nil, true
     )
   }
 

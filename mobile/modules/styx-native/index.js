@@ -10,10 +10,10 @@ import { requireOptionalNativeModule } from 'expo';
  *   addListener('onPendingCapture', cb)         fires when one arrives while the app is running
  *
  * Live capture (screen broadcast extension in targets/broadcast):
- *   showBroadcastPicker() -> Promise<void>      opens iOS's "Start Broadcast" sheet for Pluck
+ *   showBroadcastPicker() -> Promise<void>      opens iOS's "Start Broadcast" sheet for STYX
  *   listBroadcastCaptures() -> [{ id, createdAt, source, frames: [{ uri, ms }] }]
  *   removeBroadcastCapture(id)
  *   buildAnimatedSticker(frameUris[], durationsMs[]) -> Promise<fileUri>   512x512 WebP, <= 500 KB
  *   addListener('onBroadcastCapture', cb)       the extension just saved a sticker
  */
-export default requireOptionalNativeModule('PluckNative');
+export default requireOptionalNativeModule('StyxNative');

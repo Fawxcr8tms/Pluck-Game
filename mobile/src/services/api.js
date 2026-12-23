@@ -21,7 +21,7 @@ async function call(path, body, method = 'POST') {
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
-    throw new ApiError({ code: 'OFFLINE', message: "Can't reach Pluck. Check your connection." }, 0);
+    throw new ApiError({ code: 'OFFLINE', message: "Can't reach STYX. Check your connection." }, 0);
   }
   const json = await res.json().catch(() => ({}));
   if (!res.ok) throw new ApiError(json.error ?? { code: 'INTERNAL', message: `Server error ${res.status}` }, res.status);

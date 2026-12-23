@@ -1,15 +1,15 @@
 /**
- * "Pluck Capture": a ReplayKit broadcast extension. The user starts it from Pluck, goes to TikTok,
+ * "STYX Capture": a ReplayKit broadcast extension. The user starts it from STYX, goes to TikTok,
  * opens a sticker, and this extension watches the screen, cuts out the sticker and drops it in the
- * shared App Group folder for Pluck to pick up.
+ * shared App Group folder for STYX to pick up.
  *
  * @type {import('@bacons/apple-targets/app.plugin').ConfigFunction}
  */
 // Same group expo-share-intent gives the main app (it derives it from the bundle id).
 module.exports = (config) => ({
   type: 'broadcast-upload',
-  name: 'PluckCapture',
-  displayName: 'Pluck',
+  name: 'StyxCapture',
+  displayName: 'STYX',
   bundleIdentifier: '.broadcast',
   deploymentTarget: '16.4',
   frameworks: ['ReplayKit', 'CoreImage', 'ImageIO'],

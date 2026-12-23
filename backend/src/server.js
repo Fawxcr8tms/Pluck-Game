@@ -6,5 +6,5 @@ await refreshSelectors();
 setInterval(refreshSelectors, 15 * 60 * 1000).unref();
 
 createApp().listen(config.port, () => {
-  console.info(`Pluck API listening on :${config.port}`);
+  console.info(`STYX API listening on :${config.port}`);
 });

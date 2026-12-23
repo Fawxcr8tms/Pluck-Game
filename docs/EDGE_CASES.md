@@ -1,10 +1,10 @@
 # Edge cases: login walls, rate limits, DOM churn
 
-The ground rule: **degrade gracefully, never escalate.** When a platform says no, Pluck offers the user a manual path instead of trying to beat the platform's defences.
+The ground rule: **degrade gracefully, never escalate.** When a platform says no, STYX offers the user a manual path instead of trying to beat the platform's defences.
 
 ## 1. Authentication walls
 
-| Platform | What the server can see without logging in | What Pluck does |
+| Platform | What the server can see without logging in | What STYX does |
 |---|---|---|
 | **YouTube** | Everything, through the official Data API (API key, 10k quota units/day by default). Comments can't hold image stickers, only links. | Uses the API and pulls linked GIPHY/Tenor/image URLs. A warning explains the limitation. |
 | **Facebook** | Some public posts render a few comments server-side. Most return a login interstitial. | Runs the heuristics. A login wall with no stickers → `422 AUTH_REQUIRED` + `fallback: manual_capture`. |

@@ -11,7 +11,7 @@ export const config = {
     maxHtmlBytes: 5 * 1024 * 1024,
     maxImageBytes: 8 * 1024 * 1024,
     // An honest UA. Pretending to be a logged-in browser is how you get IP-banned.
-    userAgent: 'PluckBot/0.1 (+https://github.com/fawxcr8tms/pluck-game)',
+    userAgent: 'StyxBot/0.1 (sticker saver)',
   },
 
   // Outbound politeness: requests per second per upstream host.

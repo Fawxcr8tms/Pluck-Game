@@ -1,21 +1,22 @@
 import { Image } from 'expo-image';
 import { memo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useTheme } from '../lib/theme';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { INK, LIME, tileFor } from '../lib/theme';
+import { Icon, Txt } from './ui';
 
 function StickerCell({ sticker, size, onPress, onLongPress, selected }) {
-  const t = useTheme();
   return (
     <Pressable
       onPress={onPress}
       onLongPress={onLongPress}
       accessibilityRole="imagebutton"
+      accessibilityState={{ selected: Boolean(selected) }}
       accessibilityLabel={sticker.tags?.length ? `Sticker: ${sticker.tags.join(', ')}` : 'Sticker'}
       style={({ pressed }) => [
         styles.cell,
-        { width: size, height: size, backgroundColor: t.card, borderColor: selected ? t.accent : t.border },
+        { width: size, height: size, backgroundColor: tileFor(sticker.id ?? sticker.url) },
         selected && styles.selected,
-        pressed && { transform: [{ scale: 0.96 }] },
+        pressed && { transform: [{ scale: 0.94 }, { rotate: '-2deg' }] },
       ]}
     >
       <Image
@@ -27,10 +28,21 @@ function StickerCell({ sticker, size, onPress, onLongPress, selected }) {
         recyclingKey={sticker.id ?? sticker.url}
         autoplay
       />
-      {sticker.favorite && <Text style={styles.badge}>★</Text>}
+      {sticker.favorite && (
+        <View style={styles.fave}>
+          <Icon name="heartFull" size={18} />
+        </View>
+      )}
+      {selected && (
+        <View style={styles.check}>
+          <Icon name="check" size={16} color={LIME} weight={3} />
+        </View>
+      )}
       {sticker.animated && (
-        <View style={[styles.gif, { backgroundColor: t.accent }]}>
-          <Text style={[styles.gifText, { color: t.accentText }]}>GIF</Text>
+        <View style={styles.gif}>
+          <Txt font="bold" size={11} color={LIME}>
+            GIF
+          </Txt>
         </View>
       )}
     </Pressable>
@@ -38,12 +50,12 @@ function StickerCell({ sticker, size, onPress, onLongPress, selected }) {
 }
 
 const styles = StyleSheet.create({
-  cell: { margin: 4, borderRadius: 18, borderWidth: 1, padding: 8, overflow: 'hidden' },
-  selected: { borderWidth: 3 },
+  cell: { margin: 5, borderRadius: 28, padding: 12, overflow: 'hidden' },
+  selected: { borderWidth: 4, borderColor: INK, padding: 8 },
   img: { flex: 1 },
-  badge: { position: 'absolute', top: 6, left: 8, fontSize: 14, color: '#FFB400' },
-  gif: { position: 'absolute', bottom: 6, right: 6, borderRadius: 6, paddingHorizontal: 4 },
-  gifText: { fontSize: 9, fontWeight: '800' },
+  fave: { position: 'absolute', top: 8, left: 9 },
+  check: { position: 'absolute', top: 4, right: 4, width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: INK },
+  gif: { position: 'absolute', bottom: 8, right: 8, borderRadius: 999, paddingHorizontal: 8, backgroundColor: INK },
 });
 
 export default memo(StickerCell);
