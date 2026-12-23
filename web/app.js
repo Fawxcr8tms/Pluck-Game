@@ -298,7 +298,7 @@ function renderDetail() {
     if (!navigator.canShare?.({ files: [file] })) return toast("This browser can't share files. Use Save file.");
     try { await navigator.share({ files: [file] }); } catch (e) { if (e.name !== 'AbortError') toast("Sharing is blocked here. Use Save file."); }
   });
-  $('fileBtn').addEventListener('click', () => { const a = document.createElement('a'); a.href = urlOf(s.id + (s.gif ? ':gif' : ''), file); a.download = file.name; a.click(); toast('Saved. You can also press and hold the picture.'); });
+  $('fileBtn').addEventListener('click', () => { if (me?.demo) return toast('This preview blocks downloads. Press and hold the picture instead.'); const a = document.createElement('a'); a.href = urlOf(s.id + (s.gif ? ':gif' : ''), file); a.download = file.name; a.click(); toast('Saved. You can also press and hold the picture.'); });
   $('copyBtn').addEventListener('click', async () => {
     try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': s.blob })]); toast('Copied. Paste it in a chat.'); } catch { toast("This browser won't copy pictures. Use Save file."); }
   });
