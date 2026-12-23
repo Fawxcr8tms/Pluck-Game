@@ -30,16 +30,16 @@ export function Headline({ thin, fat, color = INK, fatColor = PURPLE, size = 32,
   );
 }
 
-export function Button({ label, icon, onPress, disabled, bg = INK, color = '#FFFFFF', small, style }) {
+export function Button({ label, icon, onPress, disabled, bg = INK, color = '#FFFFFF', small, big, style }) {
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
-      style={({ pressed }) => [styles.btn, small && styles.small, { backgroundColor: bg, opacity: disabled ? 0.45 : 1 }, pressed && styles.pressed, style]}
+      style={({ pressed }) => [styles.btn, small && styles.small, big && styles.big, { backgroundColor: bg, opacity: disabled ? 0.45 : 1 }, pressed && styles.pressed, style]}
     >
-      {icon && <Icon name={icon} color={color} size={small ? 18 : 22} weight={2.4} />}
-      <Text style={{ fontFamily: FONT.bold, fontSize: small ? 15 : 17, color, textAlign: 'center', flexShrink: 1 }}>{label}</Text>
+      {icon && <Icon name={icon} color={color} size={small ? 18 : big ? 28 : 22} weight={2.4} />}
+      <Text style={{ fontFamily: big ? FONT.fat : FONT.bold, fontSize: small ? 15 : big ? 21 : 17, color, textAlign: 'center', flexShrink: 1 }}>{label}</Text>
     </Pressable>
   );
 }
@@ -59,6 +59,7 @@ export const Bubble = ({ bg, style, children }) => <View style={[styles.bubble, 
 const styles = StyleSheet.create({
   btn: { flexDirection: 'row', gap: 10, minHeight: 56, borderRadius: 28, paddingHorizontal: 24, paddingVertical: 12, alignItems: 'center', justifyContent: 'center' },
   small: { minHeight: 44, borderRadius: 22, paddingHorizontal: 18, paddingVertical: 8, gap: 8 },
+  big: { minHeight: 68, borderRadius: 34, gap: 12 },
   ghost: { borderWidth: 2 },
   pressed: { transform: [{ scale: 0.96 }] },
   bubble: { borderRadius: 26, borderBottomRightRadius: 4, padding: 16 },

@@ -349,7 +349,8 @@ final class StickerWatcher {
 
   private final class Track {
     let seen: StickerBox, box: StickerBox, cut: Bool, born: Double
-    var last: Double, off = 0, offBox: StickerBox?
+    var last: Double, off = 0
+    var next: Track? // the same sticker a few pixels further, in case that's where it comes to rest
     var frames: [Frame] = []
     var id: String?
     init(seen: StickerBox, box: StickerBox, cut: Bool, born: Double) {
@@ -400,27 +401,35 @@ final class StickerWatcher {
     // A quiet gap means nothing on screen changed, so what we saw was still sitting there.
     // Unless it turns up higher now: then a panel was sliding in and we only missed frames.
     if let lastTime, t - lastTime >= 0.3 {
-      for k in tracks where !boxes.contains(where: { $0.opened && k.seen.opened && $0.y < k.seen.y - 12 }) { k.last = t - 0.01 }
+      for k in tracks where !boxes.contains(where: { $0.opened && k.seen.opened && $0.y < k.seen.y - 12 }) { (k.next ?? k).last = t - 0.01 }
     }
     lastTime = t
 
     var left = boxes, stay: [Track] = []
     for k in tracks {
       if let i = left.firstIndex(where: { $0.near(k.seen, 8) }) {
-        let b = left[i]
+        let b = left.remove(at: i)
         // A little off is jitter. The same bit off three times running means it has only now come to
-        // rest: start afresh there.
-        if b.near(k.seen, 4) { k.off = 0 } else if let o = k.offBox, b.near(o, 3) { k.off += 1 } else { k.off = 1 }
-        k.offBox = b
-        if k.off >= 3 { finish(k); continue }
-        left.remove(at: i)
-        k.last = t
-        stay.append(k)
-        if k.cut || k.off > 0 || t - k.born > Self.maxSeconds || k.frames.count >= Self.maxFrames { continue }
-        let thumb = f.thumbnail(k.box)
-        if let before = k.frames.last, Self.moved(thumb, before.thumb) {
-          k.frames.append(Frame(at: t, thumb: thumb, picture: f.picture(k.box)))
+        // rest, so what counts is the track that started there (`next`).
+        if b.near(k.seen, 4) {
+          k.next = nil
+          grow(k, f, t)
+        } else if let next = k.next, b.near(next.seen, 3) {
+          grow(next, f, t)
+          k.last = t
+          k.off += 1
+          if k.off >= 3 {
+            k.next = nil
+            finish(k)
+            stay.append(next)
+            continue
+          }
+        } else {
+          k.next = follow(b, f, t)
+          k.off = 1
+          k.last = t
         }
+        stay.append(k)
       } else if left.contains(where: { abs($0.x - k.seen.x) <= 8 && abs($0.w - k.seen.w) <= 8 }) || t - k.last > 0.5 {
         finish(k) // it scrolled, or it's gone
       } else {
@@ -428,18 +437,29 @@ final class StickerWatcher {
       }
     }
     tracks = stay
-    for b in left {
-      let (box, cut) = f.trueEdges(b)
-      let k = Track(seen: b, box: box, cut: cut && !b.opened, born: t)
-      if !k.cut { k.frames.append(Frame(at: t, thumb: f.thumbnail(box), picture: f.picture(box))) }
-      tracks.append(k)
-    }
+    for b in left { tracks.append(follow(b, f, t)) }
     for k in tracks where !k.cut && t - k.born >= 0.2 { store(k) }
+  }
+
+  private func follow(_ b: StickerBox, _ f: ScreenFrame, _ t: Double) -> Track {
+    let (box, cut) = f.trueEdges(b)
+    let k = Track(seen: b, box: box, cut: cut && !b.opened, born: t)
+    if !k.cut { k.frames.append(Frame(at: t, thumb: f.thumbnail(box), picture: f.picture(box))) }
+    return k
+  }
+
+  private func grow(_ k: Track, _ f: ScreenFrame, _ t: Double) {
+    k.last = t
+    if k.cut || t - k.born > Self.maxSeconds || k.frames.count >= Self.maxFrames { return }
+    let thumb = f.thumbnail(k.box)
+    if let before = k.frames.last, Self.moved(thumb, before.thumb) {
+      k.frames.append(Frame(at: t, thumb: thumb, picture: f.picture(k.box)))
+    }
   }
 
   /// The video ended (or the broadcast stopped) at `time`.
   func end(at time: Double) {
-    if let lastTime, time - lastTime >= 0.3 { for k in tracks { k.last = time - 0.01 } }
+    if let lastTime, time - lastTime >= 0.3 { for k in tracks { (k.next ?? k).last = time - 0.01 } }
     tracks.forEach(finish)
     tracks = []
   }
@@ -508,6 +528,11 @@ final class StickerWatcher {
   }
 
   private func finish(_ k: Track) {
+    settle(k)
+    if let next = k.next { settle(next) }
+  }
+
+  private func settle(_ k: Track) {
     let fm = FileManager.default
     // Tapped open counts at once. In the list it has to stay put for a moment, or every scroll would
     // fill the vault.

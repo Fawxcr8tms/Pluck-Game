@@ -11,7 +11,7 @@
       "supportsTablet": false,
       "infoPlist": {
         "NSPhotoLibraryAddUsageDescription": "STYX saves stickers to your photo library when you ask it to.",
-        "NSPhotoLibraryUsageDescription": "STYX lets you pick a screenshot to cut a sticker from.",
+        "NSPhotoLibraryUsageDescription": "STYX lets you pick a screen recording to find stickers in.",
         "LSApplicationQueriesSchemes": [
           "whatsapp"
         ],
@@ -40,7 +40,8 @@
             "NSExtensionActivationSupportsWebURLWithMaxCount": 1,
             "NSExtensionActivationSupportsWebPageWithMaxCount": 1,
             "NSExtensionActivationSupportsText": true,
-            "NSExtensionActivationSupportsImageWithMaxCount": 5
+            "NSExtensionActivationSupportsImageWithMaxCount": 5,
+            "NSExtensionActivationSupportsMovieWithMaxCount": 1
           },
           "androidIntentFilters": [
             "text/*",
@@ -61,7 +62,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "STYX lets you pick a screenshot to cut a sticker from."
+          "photosPermission": "STYX lets you pick a screen recording to find stickers in."
         }
       ],
       "./plugins/withStyxAppIntents",

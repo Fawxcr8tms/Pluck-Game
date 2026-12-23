@@ -1,6 +1,6 @@
 # STYX
 
-**Rescue stickers from the comment section.** Screenshot a comment, share it to STYX, tap the sticker: STYX cuts it out and adds it to your own WhatsApp sticker pack. You can also paste a post link and let the backend hunt for stickers.
+**Rescue stickers from the comment section.** Record your screen while you scroll TikTok comments, give STYX the recording, and it cuts out every sticker it sees, moving ones included, ready for your own WhatsApp pack. It can also catch them live while you scroll.
 
 **iPhone setup:** [docs/IPHONE_SETUP.md](docs/IPHONE_SETUP.md)
 
@@ -55,5 +55,5 @@ Errors always look like `{ error: { code, message, retryAfterSec?, fallback? } }
 - **Instagram, Facebook and TikTok hide most comments behind logins or client-side APIs.** STYX doesn't bypass that. It falls back to *manual capture*: screenshot the comment, then crop the sticker. See [docs/EDGE_CASES.md](docs/EDGE_CASES.md).
 - **YouTube comments can't contain image stickers.** STYX only finds images that people linked.
 - **No OS lets third-party apps add to Gboard's or iOS's built-in sticker trays.** WhatsApp packs are written for iPhone (untested on a device yet); iMessage and Android packs aren't. See [docs/EXPORT.md](docs/EXPORT.md).
-- **Apps can't add a button inside Instagram or TikTok**, so the flow starts from a screenshot.
+- **Apps can't add a button inside Instagram or TikTok**, so the flow starts from a screen recording.
 - Respect each platform's Terms of Service and the sticker creators' rights. The vault is private by design.

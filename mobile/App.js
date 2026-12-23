@@ -14,7 +14,9 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Icon } from './src/components/ui';
 import { useBackTapCapture } from './src/hooks/useBackTapCapture';
 import { findUrl } from './src/lib/links';
-import { FONT, INK, PINK, PURPLE } from './src/lib/theme';
+import { CORAL, FONT, INK, PINK, PURPLE } from './src/lib/theme';
+import { canScan } from './src/native/stickerCatcher';
+import CatchScreen from './src/screens/CatchScreen';
 import CutoutScreen from './src/screens/CutoutScreen';
 import ImportScreen from './src/screens/ImportScreen';
 import StickerDetailScreen from './src/screens/StickerDetailScreen';
@@ -45,16 +47,20 @@ const closable = (options) => ({ navigation }) => ({
   ),
 });
 
-/** Share-sheet entry point: a screenshot goes to the cut-out screen, a link goes to Import. */
+/** Share-sheet entry point: a screen recording goes to Catch, a screenshot to the cut-out screen, a link to Import. */
 function ShareIntentRouter({ navReady }) {
   const { hasShareIntent, shareIntent, resetShareIntent } = useShareIntentContext();
 
   useEffect(() => {
     if (!hasShareIntent || !navReady) return; // cold start: wait for the navigator, then run
     const url = shareIntent.webUrl ?? findUrl(shareIntent.text);
-    const images = (shareIntent.files ?? []).filter((f) => f.mimeType?.startsWith('image/'));
-    const path = images[0]?.path;
-    if (path) navigationRef.navigate('Cutout', { uri: path.startsWith('file://') ? path : `file://${path}`, sourceUrl: url, instant: true });
+    const shared = (type) => {
+      const path = shareIntent.files?.find((f) => f.mimeType?.startsWith(type))?.path;
+      return path && (path.startsWith('file://') ? path : `file://${path}`);
+    };
+    const video = canScan && shared('video/'), image = shared('image/');
+    if (video) navigationRef.navigate('Catch', { uri: video });
+    else if (image) navigationRef.navigate('Cutout', { uri: image, sourceUrl: url, instant: true });
     else if (url) navigationRef.navigate('Import', { url });
     resetShareIntent();
   }, [hasShareIntent, shareIntent, resetShareIntent, navReady]);
@@ -80,6 +86,7 @@ export default function App() {
             <ShareIntentRouter navReady={navReady} />
             <Stack.Navigator screenOptions={screenOptions}>
               <Stack.Screen name="Vault" component={VaultScreen} options={{ headerShown: false }} />
+              <Stack.Screen name="Catch" component={CatchScreen} options={closable({ presentation: 'fullScreenModal', headerStyle: { backgroundColor: CORAL } })} />
               <Stack.Screen name="Import" component={ImportScreen} options={closable({ presentation: 'modal', headerStyle: { backgroundColor: PINK } })} />
               <Stack.Screen name="Cutout" component={CutoutScreen} options={closable({ presentation: 'fullScreenModal', headerStyle: { backgroundColor: PURPLE }, headerTintColor: '#FFFFFF' })} />
               <Stack.Screen name="StickerDetail" component={StickerDetailScreen} />

@@ -1,6 +1,6 @@
 # Getting STYX onto your iPhone
 
-**The flow:** screenshot a comment → share the screenshot to STYX → tap the sticker → STYX cuts it out → once you have 3, tap **Send** and WhatsApp asks "Add to WhatsApp?".
+**The flow:** record your screen while you pause on stickers in TikTok's comments → choose the recording in STYX → keep the ones you like → once you have 3, tap **Send** and WhatsApp asks "Add to WhatsApp?".
 
 STYX includes its own native iPhone code (the cut-out and the WhatsApp hand-off), so **Expo Go can't run it**. You need a real build. Your options:
 
@@ -9,7 +9,7 @@ STYX includes its own native iPhone code (the cut-out and the WhatsApp hand-off)
 | Cost | **Apple Developer Program, $99/year.** Expo account is free; the free tier includes a limited number of cloud builds a month. | Free (Apple ID + Xcode) |
 | Needs | iPhone + any browser (your iPad works) | A Mac with Xcode, a USB cable |
 | How it reaches the phone | TestFlight app | Installed straight from Xcode |
-| Catch | Apple's review of TestFlight *internal* testing is skipped, but the first upload still takes ~15–30 min to process | Free builds expire after **7 days**, then you reinstall |
+| Catch | Apple's review of TestFlight *internal* testing is skipped, but the first upload still takes 15 to 30 min to process | Free builds expire after **7 days**, then you reinstall |
 
 There's no free *and* computer-free way to put a custom app on an iPhone. That's Apple's rule, not ours.
 
@@ -36,38 +36,35 @@ You do the account steps (they need your identity and payment); the build comman
 cd mobile
 npm install && npx expo install --fix
 npx expo prebuild --platform ios
-npx expo run:ios --device          # pick your iPhone; sign with your free Apple ID in Xcode when asked
+npx expo run:ios --device --configuration Release   # pick your iPhone; sign with your free Apple ID in Xcode when asked
 ```
 On the iPhone: Settings → General → VPN & Device Management → trust your developer certificate.
 
-## Live capture (TikTok, moving stickers too)
+## Using it
 
-1. In STYX tap **Live** → **Start Broadcast**. A red pill appears at the top of the screen: STYX is watching.
-2. Open TikTok, open the comments, and **tap any sticker** so its preview sheet pops up. Hold it ~1 s (a moving one: let it play; up to 10 s is kept).
-3. Open as many as you like. Each one is cut to its exact rectangle the moment the sheet appears.
-4. Back in STYX they appear in the vault (moving ones become animated WebP). Tap the red pill → Stop when done.
-5. Still and moving stickers go into separate WhatsApp packs ("STYX 1", "STYX Moving 1"): WhatsApp doesn't allow mixing.
+1. **Record.** Open Control Centre, tap the round record button (missing? add **Screen Recording** in Settings → Control Centre), then open TikTok comments in **light mode**.
+2. **Pause on the good ones.** About two seconds per sticker, fully in view. Moving ones: let them play (up to 10 s is kept). You can also tap a sticker open for a bigger, sharper copy.
+3. **Choose the recording.** In STYX tap **Choose a recording**, or share the video from Photos to STYX. It finds every sticker; tap the ones you don't want, then **Save**.
+4. After your 3rd sticker, tap **Send** on the WhatsApp card → WhatsApp opens → **Add to WhatsApp**. New stickers join the same pack (up to 30, then "STYX 2" starts).
 
-Everything is processed on the phone; nothing is uploaded. Recognition is tuned to **TikTok's light-mode sticker sheet** (the white pop-up). Dark mode, Instagram and Facebook use different pop-ups and aren't recognised yet.
+Still and moving stickers go into separate packs ("STYX 1", "STYX Moving 1"): WhatsApp doesn't allow mixing. Everything happens on the phone; nothing is uploaded.
 
-## Using it (screenshots)
+### Or catch them live
 
-1. In Instagram/TikTok/Facebook, screenshot the comment with the sticker.
-2. Tap the screenshot preview → Share → **STYX** (first time: scroll the share row → More → enable STYX).
-3. Tap the sticker. On iOS 17+ it's cut out automatically; on iOS 16 you get a square crop.
-4. Save. After your 3rd sticker, tap **Send** on the WhatsApp card → WhatsApp opens → **Add to WhatsApp**.
-5. New stickers join the same pack (up to 30, then "STYX 2" starts). Tap Send again to update the pack in WhatsApp.
+Under the steps, **Or catch them live** → **Start Broadcast**. STYX watches while you scroll TikTok and grabs each sticker you pause on. Come back to STYX, stop the red pill, and tap **Pick yours**.
 
-Also works: long-press a sticker in Photos → **Copy** → in STYX tap **Paste**.
+### Screenshots still work
+
+They no longer have a button, but sharing a screenshot to STYX (or Back Tap, below) still opens the tap-to-cut screen. Good for Instagram and Facebook.
 
 ## Known gaps (honest list)
 
-- **Compiles, but hasn't run on a real iPhone yet.** GitHub's Mac build (`.github/workflows/ios-compile-check.yml`) compiles everything, including the Swift cut-out/WhatsApp module, the Back Tap Shortcuts action and the Live capture extension, and checks all three are in the app. The sticker-finding rules were checked against a real TikTok screen recording on a computer, not yet on a phone. What it can't check is behaviour on a device: how good the cut-outs are, and whether WhatsApp accepts the pack.
+- **Compiles, but hasn't run on a real iPhone yet.** GitHub's Mac build (`.github/workflows/ios-compile-check.yml`) compiles everything, including the Swift cut-out/WhatsApp module, the Back Tap Shortcuts action and the Live capture extension, and checks all three are in the app. It also runs the real sticker finder on a fake TikTok recording (`mobile/modules/styx-native/test`). The same rules were checked against a real TikTok recording in the web demo, not yet on a phone. What it can't check is behaviour on a device: how good the cut-outs are, and whether WhatsApp accepts the pack.
 - **WhatsApp always asks you to confirm.** No app can add stickers silently.
 - **WhatsApp on iPad** may not accept third-party packs; this targets WhatsApp on iPhone.
-- **Animated stickers** come out static from screenshots. Use Live capture for moving ones.
-- **Live capture: TikTok light mode only** for now, and only stickers you open (tap) so the preview sheet shows. Stickers keep the sheet's white background (no cut-out yet).
-- **Live capture needs a paid account or a Mac build.** Apple doesn't let free Apple IDs use App Groups (how the capture extension hands stickers to STYX), so Option B's free signing may refuse it.
+- **Moving stickers** only come from recordings or live. A screenshot is always still.
+- **TikTok in light mode only.** STYX looks for the white comment panel. Dark mode, Instagram and Facebook aren't recognised yet. Stickers keep their white background (no cut-out yet).
+- **Free signing (Option B) may complain about App Groups.** Catching live and the share sheet rely on them, and free Apple IDs may not be allowed to. Choosing a saved recording doesn't need them, so those two can be left out of a test build.
 
 ## Back Tap setup (one time, about 1 minute)
 

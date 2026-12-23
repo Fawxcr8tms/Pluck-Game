@@ -43,13 +43,6 @@ export async function storeLocalImage(id, srcUri, ext = 'png') {
   return dest.uri;
 }
 
-/** Write a base64 image (from the clipboard) to a temp file so it can go through the cut-out screen. */
-export function writeTempImage(base64) {
-  const file = new File(Paths.cache, `paste-${Date.now()}.png`);
-  file.write(base64.replace(/^data:[^,]+,/, ''), { encoding: 'base64' });
-  return file.uri;
-}
-
 export function deleteLocalFiles(id) {
   for (const ext of ['webp', 'png']) {
     const f = fileFor(id, ext);
