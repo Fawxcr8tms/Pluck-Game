@@ -26,6 +26,7 @@ svg { display: block; width: 100%; height: auto; }
 .hero { position: relative; padding: calc(18px + var(--top)) 20px 64px; overflow: hidden; }
 .hero .river { position: absolute; right: 0; bottom: 0; width: min(100%, 430px); } .river svg { overflow: visible; }
 .hero .mark { width: 164px; position: relative; }
+.hero.small { padding-bottom: 14px; } .hero.small .mark { width: 128px; } .hero.small .river { width: 250px; bottom: -48px; }
 .hero p { position: relative; font-weight: 700; line-height: 1.3; margin-top: 4px; white-space: pre-line; }
 
 .bub { display: block; border-radius: 26px 26px 4px 26px; padding: 14px 16px; margin: 12px 14px 0; background: var(--card); }
@@ -61,14 +62,18 @@ svg { display: block; width: 100%; height: auto; }
 .chips { display: flex; gap: 8px; overflow-x: auto; padding: 12px 14px 0; scrollbar-width: none; } .chips::-webkit-scrollbar { display: none; }
 .chip { flex: none; min-height: 40px; border-radius: 999px; padding: 0 16px; background: var(--card); font-weight: 700; font-size: 14px; } .chip[aria-pressed="true"] { background: var(--lime); color: var(--ink); } .chip small { font-size: inherit; margin-left: 7px; font-variant-numeric: tabular-nums; }
 
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 9px; padding: 16px 14px calc(100px + var(--bottom)); }
-.grid.two { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); padding-bottom: calc(140px + var(--bottom)); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 9px; padding: 12px 14px 0; }
+#v-vault { padding-bottom: calc(112px + var(--bottom)); }
+.mine { padding: 22px 18px 0; } .mine h2 { font-size: 24px; line-height: 1.15; } .mine p { font-size: 14px; color: var(--muted); margin-top: 2px; }
+.grid.two { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); padding-top: 16px; padding-bottom: calc(140px + var(--bottom)); }
 .cell { position: relative; aspect-ratio: 1; border-radius: 28px; padding: 12px; display: grid; place-items: center; overflow: hidden; color: var(--ink); transition: transform .12s, opacity .12s; } .cell:active { transform: scale(.95) rotate(-2deg); }
 .cell img { width: 100%; height: 100%; object-fit: contain; }
 .cell .fav { position: absolute; top: 8px; left: 9px; width: 18px; }
 .cell .gif { position: absolute; bottom: 7px; right: 7px; background: var(--ink); color: var(--lime); font-size: 11px; font-weight: 700; border-radius: 99px; padding: 0 8px; }
 .cell .check { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; padding: 6px; border-radius: 50%; background: var(--ink); display: none; }
 #recOut .cell { opacity: .45; } #recOut .cell.sel { opacity: 1; box-shadow: inset 0 0 0 4px var(--ink); } .cell.sel .check { display: block; }
+.cell .new { position: absolute; top: 7px; right: 7px; background: var(--purple); color: #fff; font-size: 11px; font-weight: 700; border-radius: 99px; padding: 0 8px; }
+.thumbs { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; } .thumbs span { flex: none; width: 92px; height: 92px; border-radius: 24px; padding: 10px; } .thumbs img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .empty { text-align: center; padding: 26px 24px; grid-column: 1 / -1; display: grid; gap: 8px; } .empty b { font: 600 21px/1.25 var(--fat); } .empty p { color: var(--muted); }
 
 .dock, .savedock { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; padding: 34px 14px var(--bottom); background: linear-gradient(#0000, #000 45%); pointer-events: none; } .dock > *, .savedock > * { pointer-events: auto; }

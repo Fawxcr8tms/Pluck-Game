@@ -1,5 +1,6 @@
 /** STYX's screens: the vault (home), a catch, one sticker, and the sheets for paying. */
 import { CORAL, CREAM, LIME, PINK, PURPLE, YELLOW, blob, burst, icon, river, sparkles, wordmark } from './art.js';
+import { save as saveFiles, share } from './deliver.js';
 import { animatedGif } from './grabber/encode.js';
 import { grabStickers } from './grabber/recording.js';
 import { install, isApple } from './install.js';
@@ -24,6 +25,7 @@ $('howRecord').textContent = isApple ? 'Open Control Centre, tap the round recor
 
 /* ---------------- state ---------------- */
 let stickers = [], me = null, view = 'vault', currentId = null, filter = 'all', query = '';
+const fresh = new Set(); // just saved, not opened yet
 const urls = new Map(); // blobs on screen
 const urlOf = (key, file) => { if (!urls.has(key)) urls.set(key, URL.createObjectURL(file)); return urls.get(key); };
 const forget = (id) => { for (const k of [id, id + ':gif', id + ':catch']) if (urls.has(k)) { URL.revokeObjectURL(urls.get(k)); urls.delete(k); } };
@@ -148,7 +150,8 @@ function account() {
 let waiting = []; // a catch from earlier that hasn't been saved
 function renderVault() {
   const n = stickers.length;
-  $('count').textContent = n ? `${plural(n)}\nferried over` : 'TikTok stickers,\nto your chats';
+  document.querySelector('.hero').classList.toggle('small', n > 0); $('mine').hidden = !n;
+  $('count').textContent = n ? `${plural(n)} ferried over` : 'TikTok stickers,\nto your chats';
   $('howTo').hidden = n > 0; $('howShort').hidden = !n;
   $('waiting').hidden = !waiting.length; $('waiting').innerHTML = `<span>${plural(waiting.length)} waiting</span><span>Pick yours</span>`;
   $('search').hidden = $('filters').hidden = n <= 6;
@@ -158,7 +161,7 @@ function renderVault() {
   const q = query.trim().toLowerCase();
   const list = stickers.filter((s) => (filter === 'all' || (filter === 'fav' ? s.favorite : s.moving)) && (!q || s.tags.some((t) => t.includes(q)))).sort((a, b) => b.createdAt - a.createdAt);
   $('vaultGrid').innerHTML = list.map((s) => `<button class="cell" style="background:${tileFor(s.id)}" data-id="${s.id}" aria-label="${s.moving ? 'Moving' : 'Still'} sticker ${esc(s.tags.join(', '))}">
-      <img src="${urlOf(s.id, s.blob)}" alt="" loading="lazy">${s.favorite ? `<span class="fav">${ico('heartFull')}</span>` : ''}${s.moving ? '<span class="gif">GIF</span>' : ''}</button>`).join('')
+      <img src="${urlOf(s.id, s.blob)}" alt="" loading="lazy">${s.favorite ? `<span class="fav">${ico('heartFull')}</span>` : ''}${s.moving ? '<span class="gif">GIF</span>' : ''}${fresh.has(s.id) ? '<span class="new">New</span>' : ''}</button>`).join('')
     || (n ? '<div class="empty"><b>Nothing matches that.</b><p>Try another tag or filter.</p></div>' : '');
 }
 $('filters').addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (b) { filter = b.dataset.f; renderVault(); } });
@@ -260,19 +263,34 @@ async function save() {
     for (const c of list) {
       if (list.length > 1) b.textContent = `Saving ${++n} of ${list.length}…`;
       const s = { id: c.id, moving: c.moving, blob: c.blob, gif: c.moving ? await animatedGif(c.frames) : null, tags: [], favorite: false, createdAt: Date.now() + n };
-      await vault.keep(s); stickers.push(s);
+      await vault.keep(s); stickers.push(s); fresh.add(s.id);
       catches = catches.filter((x) => x !== c); waiting = waiting.filter((x) => x.id !== c.id); c.cell.remove(); // paid for and stored: never asks again
     }
     waiting = []; await vault.setPending([]).catch(() => {}); // the ones left behind
-    clearCatch(); home(); toast(vault.temporary ? 'Saved for this visit only: this window has no storage' : `${plural(list.length)} on board`);
+    clearCatch(); saving = false; home(); savedSheet(stickers.slice(-list.length));
     navigator.storage?.persist?.().catch(() => {});
   } catch (e) {
     console.error(e); toast(e?.name === 'QuotaExceededError' ? 'Your phone is out of space for STYX. Delete a few stickers and save again, it won\'t cost extra.' : "Couldn't store that. Try again, it won't cost extra.");
   } finally { saving = false; renderSave(); }
 }
 
+/** "Where did it go?" answered on the spot. */
+function savedSheet(list) {
+  const files = list.map(fileOf), it = list.length === 1 ? 'It' : 'They';
+  sheet(`${plural(list.length)} saved`, `<div class="thumbs">${list.map((s) => `<span style="background:${tileFor(s.id)}"><img src="${urlOf(s.id, s.blob)}" alt=""></span>`).join('')}</div>
+    <p>${it}${list.length === 1 ? "'s" : "'re"} under <b>My stickers</b>, right here on the home screen.${vault.temporary ? ' Only until you close this page though: this window has no storage.' : ''}</p>
+    <p class="tiny">${isApple ? `Want ${it === 'It' ? 'it' : 'them'} in Photos too? Tap the button, then choose Save Image.` : `Want ${it === 'It' ? 'the file' : 'the files'} too? Tap the button.`}</p>`,
+  [['My stickers', () => $('mine').scrollIntoView({ behavior: 'smooth' })], [isApple ? 'Save to Photos' : `Save ${list.length === 1 ? 'the file' : 'the files'}`, () => { keepFiles(files); return 'stay'; }, true]]);
+}
+async function keepFiles(files) {
+  const r = await saveFiles(files);
+  if (r === 'saved') toast('Saved to your downloads.');
+  else if (r === 'blocked') toast('Saving is blocked here. Press and hold the picture instead.');
+}
+const fileOf = (s) => new File([s.gif ?? s.blob], `styx-${s.id.slice(0, 8)}.${s.gif ? 'gif' : 'png'}`, { type: s.gif ? 'image/gif' : 'image/png' });
+
 /* ---------------- one sticker ---------------- */
-function openDetail(id) { currentId = id; open('detail'); renderDetail(); }
+function openDetail(id) { currentId = id; fresh.delete(id); open('detail'); renderDetail(); }
 function renderDetail() {
   const s = stickers.find((x) => x.id === currentId); if (!s) return home();
   const update = () => { vault.put(s).catch(() => toast("Couldn't store that.")); renderDetail(); };
@@ -281,9 +299,10 @@ function renderDetail() {
     <div class="meta"><span>Caught ${new Date(s.createdAt).toLocaleDateString()}</span><button class="heart" id="favBtn" aria-pressed="${!!s.favorite}" aria-label="Favourite">${ico(s.favorite ? 'heartFull' : 'heart')}</button></div>
     <div class="act-grid">
       <button class="act wide lime" id="shareBtn">${ico('share')}Send it to a chat</button>
-      <button class="act yellow" id="fileBtn">${ico('photos')}Save file</button>
+      <button class="act yellow" id="fileBtn">${ico('photos')}${isApple ? 'Save to Photos' : 'Save file'}</button>
       <button class="act pink" id="copyBtn">${ico('copy')}Copy${s.moving ? ' still' : ''}</button>
     </div>
+    ${isApple ? '<p class="hint">For Photos: tap Save to Photos, then Save Image in the menu that opens.</p>' : ''}
     <p class="hint">${s.gif ? 'Travels as a GIF, so it keeps moving.' : s.moving ? 'Caught by an older version of STYX, so chats may show it standing still.' : 'For your WhatsApp sticker tray: save it to Photos, then in WhatsApp open Stickers, tap Create and pick it.'}</p>
     <div class="label">Tags</div>
     <div class="tags">${s.tags.map((t) => `<button class="pill" data-rm="${esc(t)}" aria-label="Remove tag ${esc(t)}">${esc(t)}${ico('close')}</button>`).join('')}
@@ -293,14 +312,11 @@ function renderDetail() {
   $('favBtn').addEventListener('click', () => { s.favorite = !s.favorite; update(); });
   $('tagForm').addEventListener('submit', (e) => { e.preventDefault(); const t = $('newTag').value.trim().toLowerCase().slice(0, 32); if (t && !s.tags.includes(t) && s.tags.length < 20) { s.tags.push(t); update(); $('newTag').focus(); } });
   $('detailBody').querySelectorAll('[data-rm]').forEach((b) => b.addEventListener('click', () => { s.tags = s.tags.filter((t) => t !== b.dataset.rm); update(); }));
-  const file = new File([s.gif ?? s.blob], `styx-${s.id.slice(0, 8)}.${s.gif ? 'gif' : 'png'}`, { type: s.gif ? 'image/gif' : 'image/png' });
-  $('shareBtn').addEventListener('click', async () => {
-    if (!navigator.canShare?.({ files: [file] })) return toast("This browser can't share files. Use Save file.");
-    try { await navigator.share({ files: [file] }); } catch (e) { if (e.name !== 'AbortError') toast("Sharing is blocked here. Use Save file."); }
-  });
-  $('fileBtn').addEventListener('click', () => { if (me?.demo) return toast('This preview blocks downloads. Press and hold the picture instead.'); const a = document.createElement('a'); a.href = urlOf(s.id + (s.gif ? ':gif' : ''), file); a.download = file.name; a.click(); toast('Saved. You can also press and hold the picture.'); });
+  const file = fileOf(s);
+  $('shareBtn').addEventListener('click', async () => { if (await share([file]) === 'blocked') toast(`This browser can't share files. Use ${isApple ? 'Save to Photos' : 'Save file'}.`); });
+  $('fileBtn').addEventListener('click', () => keepFiles([file]));
   $('copyBtn').addEventListener('click', async () => {
-    try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': s.blob })]); toast('Copied. Paste it in a chat.'); } catch { toast("This browser won't copy pictures. Use Save file."); }
+    try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': s.blob })]); toast('Copied. Paste it in a chat.'); } catch { toast("This browser won't copy pictures. Try saving it instead."); }
   });
   $('delBtn').addEventListener('click', () => sheet('Delete this sticker?', "<p>It's only stored on this device, so there's no getting it back.</p>", [['Keep it'], ['Delete', () => { vault.remove(s.id).catch(() => {}); stickers = stickers.filter((x) => x !== s); forget(s.id); home(); toast('Deleted'); }, true]]));
 }

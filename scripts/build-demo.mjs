@@ -13,11 +13,20 @@ const DEMO = `import { localWallet } from './local-wallet.js'; import { vault } 
     }
     localStorage.removeItem('styx-demo:v2');
   } catch {}`;
+// The preview page can't share or download by itself: its host does that, and on an iPhone opens the share menu.
+const DELIVER = `const host = window.claude?.use('downloads').catch(() => null);
+  export async function save(files) {
+    const d = await host; if (!d) return 'blocked';
+    for (const f of files) try { await d.save({ filename: f.name, data: f }); } catch (e) { return e.code === 'declined' ? 'cancelled' : 'blocked'; }
+    return 'sent';
+  }
+  export const share = save;`;
 const { outputFiles } = await build({
   entryPoints: [new URL('app.js', web).pathname], bundle: true, format: 'esm', target: 'es2022', write: false, legalComments: 'inline', charset: 'utf8',
   plugins: [{ name: 'demo', setup(b) {
     b.onResolve({ filter: /^\.\/wallet\.js$/ }, () => ({ path: 'demo-wallet', namespace: 'demo' }));
-    b.onLoad({ filter: /.*/, namespace: 'demo' }, () => ({ contents: DEMO, resolveDir: new URL('.', web).pathname }));
+    b.onResolve({ filter: /^\.\/deliver\.js$/ }, () => ({ path: 'demo-deliver', namespace: 'demo' }));
+    b.onLoad({ filter: /.*/, namespace: 'demo' }, ({ path }) => ({ contents: path === 'demo-wallet' ? DEMO : DELIVER, resolveDir: new URL('.', web).pathname }));
   } }],
 });
 const js = outputFiles[0].text.replace(/<\/script/g, '<\\/script');

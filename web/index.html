@@ -23,6 +23,12 @@
     <header class="hero"><i class="river" data-art="river"></i><h1 class="mark" aria-label="STYX"><i data-art="mark"></i></h1><p id="count"></p></header>
     <section class="bub balance" id="balance" aria-live="polite" hidden></section>
     <button class="bub coral waiting" id="waiting" hidden></button>
+    <section id="mine" aria-labelledby="mineTitle" hidden>
+      <div class="mine"><h2 class="fat" id="mineTitle">My stickers</h2><p>Kept on this device. Tap one to send or save it.</p></div>
+      <input class="search" id="search" type="search" placeholder="Search tags: cat, mood, lol" aria-label="Search tags" autocomplete="off" hidden>
+      <div class="chips" id="filters" role="toolbar" aria-label="Filter" hidden></div>
+      <div class="grid" id="vaultGrid"></div>
+    </section>
     <section class="bub how" id="howTo" hidden>
       <h2 class="fat">How to catch a sticker</h2>
       <ol>
@@ -39,9 +45,6 @@
       </ol>
     </section>
     <section class="bub install" id="install" hidden></section>
-    <input class="search" id="search" type="search" placeholder="Search tags: cat, mood, lol" aria-label="Search tags" autocomplete="off" hidden>
-    <div class="chips" id="filters" role="toolbar" aria-label="Filter" hidden></div>
-    <div class="grid" id="vaultGrid"></div>
   </main>
   <div class="dock" id="dock"><button class="btn main" id="recPick"><i data-icon="video"></i>Choose a recording</button></div>
   <input type="file" id="recFile" accept="video/*,.mov,.mp4,.m4v" hidden>
